@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <style>
       :root{
         --ink:#33241a;
@@ -35,7 +36,7 @@
         overflow-x:hidden;
       }
       button{ font-family:inherit; cursor:pointer; }
-      .screen{ width:100%; max-width:1060px; padding:10px; display:none; flex-direction:column; align-items:center; }
+      .screen{ width:100%; max-width:1240px; padding:10px; display:none; flex-direction:column; align-items:center; }
       .screen.on{ display:flex; }
 
       /* ---------- メニュー ---------- */
@@ -80,6 +81,13 @@
         background:#efe3cb; border:3px solid var(--ink); border-radius:12px;
       }
       .role-btns button.sel{ background:var(--teal); color:#fff; box-shadow:0 4px 0 var(--ink); }
+      .diff-btns{ display:flex; gap:8px; margin:8px 0; }
+      .diff-btns button{
+        flex:1; min-height:56px; font-size:16px; font-weight:800; line-height:1.3;
+        background:#efe3cb; border:3px solid var(--ink); border-radius:12px;
+      }
+      .diff-btns button small{ display:block; font-size:11.5px; font-weight:700; }
+      .diff-btns button.sel{ background:var(--red); color:#fff; box-shadow:0 4px 0 var(--ink); }
       .code-input{
         width:100%; min-height:52px; font-size:26px; font-weight:800; text-align:center;
         letter-spacing:.35em; text-transform:uppercase;
@@ -104,6 +112,11 @@
       .flow{ display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-weight:800; font-size:13px; margin:8px 0; }
       .flow span{ background:#ffe9bd; border:2px solid var(--ink); border-radius:999px; padding:3px 10px; }
       .flow i{ font-style:normal; color:var(--brown); }
+      .menu-recipe{ border-top:2px dashed #cbb894; padding:7px 0 2px; }
+      .menu-recipe:first-of-type{ border-top:none; }
+      .menu-recipe .mr-head{ font-weight:800; font-size:14.5px; display:flex; justify-content:space-between; }
+      .menu-recipe .mr-head .price{ color:var(--red-d); }
+      .menu-recipe .mr-flow{ font-size:12.5px; font-weight:700; color:#5d4630; margin-top:2px; line-height:1.7; }
 
       /* ---------- ゲーム画面 ---------- */
       #hud{
@@ -115,27 +128,59 @@
         display:flex; align-items:center; gap:6px; font-size:17px; min-height:44px;
       }
       .hud-box.small{ font-size:13px; }
-      #hudTime.warn{ color:var(--red); }
       #hud .spacer{ flex:1; }
       .icon-btn{
         min-width:44px; min-height:44px; font-size:15px; font-weight:800;
         background:#efe3cb; border:3px solid var(--ink); border-radius:12px; box-shadow:0 3px 0 var(--ink);
       }
-      #stageWrap{ position:relative; width:100%; }
-      canvas#game{
-        width:100%; height:auto; display:block;
+      #gameLayout{ display:flex; gap:10px; width:100%; align-items:flex-start; }
+      #stageWrap{ position:relative; flex:1 1 auto; min-width:0; }
+      #stage3d{
+        width:100%; display:block;
         border:4px solid var(--ink); border-radius:14px;
-        background:#e8d9b0; touch-action:none;
+        background:#a8d8ea; touch-action:none;
         box-shadow:0 6px 0 rgba(0,0,0,.35);
+        overflow:hidden;
       }
+      #stage3d canvas{ display:block; width:100%; height:auto; }
       #toast{
         position:absolute; top:10px; left:50%; transform:translateX(-50%);
         background:var(--ink); color:#ffe9bd; font-weight:800; font-size:clamp(13px,3.4vw,18px);
         padding:7px 18px; border-radius:999px; border:3px solid #ffe9bd;
         opacity:0; transition:opacity .18s; pointer-events:none; white-space:nowrap; max-width:94%;
-        overflow:hidden; text-overflow:ellipsis;
+        overflow:hidden; text-overflow:ellipsis; z-index:5;
       }
       #toast.show{ opacity:.95; }
+      /* サイドパネル（レシピ＋注文チェックリスト） */
+      #sidePanel{
+        flex:0 0 252px; width:252px; max-height:640px; overflow-y:auto;
+        display:flex; flex-direction:column; gap:10px;
+      }
+      .side-box{
+        background:var(--panel); border:3px solid var(--ink); border-radius:14px;
+        box-shadow:0 3px 0 var(--ink); padding:10px 11px;
+      }
+      .side-box h3{ margin:0 0 8px; font-size:15px; font-weight:800; }
+      .recipe-card{ border-top:2px dashed #cbb894; padding:7px 0 5px; }
+      .recipe-card:first-of-type{ border-top:none; padding-top:0; }
+      .recipe-card .rc-head{ font-weight:800; font-size:13.5px; display:flex; justify-content:space-between; gap:4px; }
+      .recipe-card .rc-head .price{ color:var(--red-d); white-space:nowrap; }
+      .recipe-card .rc-flow{ font-size:11.5px; font-weight:700; color:#5d4630; line-height:1.65; margin-top:1px; }
+      .order-card{ border-top:2px dashed #cbb894; padding:7px 0 5px; }
+      .order-card:first-of-type{ border-top:none; padding-top:0; }
+      .order-card .oc-head{ font-weight:800; font-size:13.5px; }
+      .order-card ul{ list-style:none; margin:4px 0 0; padding:0; font-size:12px; font-weight:700; line-height:1.65; }
+      .order-card li.done{ color:#1d7a6d; }
+      .order-card li.todo{ color:#8a7a63; }
+      .side-empty{ font-size:12.5px; font-weight:700; color:#8a7a63; }
+      @media (max-width: 900px){
+        #gameLayout{ flex-direction:column; }
+        #sidePanel{ flex:none; width:100%; max-height:none; flex-direction:row; align-items:stretch; }
+        #sidePanel .side-box{ flex:1; min-width:0; }
+      }
+      @media (max-width: 560px){
+        #sidePanel{ flex-direction:column; }
+      }
       #promptBar{
         margin-top:8px; width:100%; text-align:center; font-weight:800; font-size:16px;
         background:var(--panel); border:3px solid var(--ink); border-radius:12px;
@@ -183,33 +228,49 @@
 
     <!-- ===== メニュー ===== -->
     <section id="menuScr" class="screen on">
-      <div class="ver-banner">バージョン 1</div>
+      <div class="ver-banner">バージョン 2</div>
       <h1 class="title">PANIC<br />KITCHEN</h1>
-      <p class="subtitle">パニックキッチン 〜 注文とって、伝えて、作って、運んで、会計！ 〜</p>
+      <p class="subtitle">パニックキッチン 〜 ファストフード編！注文とって、作って、運んで、会計！ 〜</p>
 
       <div class="card">
-        <h2>🍳 あそび方</h2>
+        <h2>🍔 あそび方</h2>
         <div class="flow">
           <span>①注文を取る</span><i>▶</i><span>②カウンターで伝える</span><i>▶</i><span>③作る</span><i>▶</i><span>④運ぶ</span><i>▶</i><span>⑤会計</span>
         </div>
         <p class="howto">
-          お客さんの頭の上の注文を見て、テーブルで<b>注文を取り</b>、注文票を<b>中央カウンター</b>に置くとキッチンに伝わるよ。<br />
-          🥗サラダ＝トマトを切る／🍔ハンバーグ＝肉を焼く／🍲ポトフ＝じゃがいもを切って煮る。焼きすぎると<b>焦げてゴミ箱行き</b>！<br />
-          料理をテーブルに運んで、食べ終わったら<b>会計</b>。早いとチップ付き💰 辛抱が切れたお客さんは怒って帰っちゃう（売上ペナルティ）。<br />
+          お客さんの頭の上の注文（料理名つき）を見て、テーブルで<b>注文を取り</b>、注文票を<b>中央カウンター</b>に置くとキッチンに伝わるよ。<br />
+          ゲーム中は画面の横に<b>レシピカード</b>と<b>注文ごとの手順チェックリスト</b>がずっと出てるから、迷ったら見てね。<br />
+          焼きすぎ・揚げすぎは<b>焦げてゴミ箱行き</b>！料理を運んで、食べ終わったら<b>会計</b>。早いとチップ付き💰<br />
           <b>制限時間3分</b>で売上を競う協力ゲーム！
         </p>
         <p class="howto">📱 スマホ：左スティック＋右のボタン／💻 PC：WASD・矢印キー＋スペース</p>
       </div>
 
       <div class="card">
-        <h2>👤 ひとりでプレイ</h2>
+        <h2>🍟 レシピ（ノーマル）</h2>
+        <div id="menuRecipesNormal"></div>
+      </div>
+
+      <div class="card">
+        <h2>🔥 レシピ（ハード）</h2>
+        <p class="howto" style="margin-top:0">ノーマルに加えて、こんだけ増える！お客さんの辛抱も短め。</p>
+        <div id="menuRecipesHard"></div>
+      </div>
+
+      <div class="card">
+        <h2>🎚️ モード選択</h2>
+        <div class="diff-btns" id="diffBtns">
+          <button id="diffNormal" class="sel">😊 ノーマル<small>バーガー／ナゲット／ポテト／ドリンク</small></button>
+          <button id="diffHard">🔥 ハード<small>メニュー増量＋辛抱短め</small></button>
+        </div>
+        <h2 style="margin-top:14px">👤 ひとりでプレイ</h2>
         <p>1キャラでキッチンもホールも全部回す、てんてこまいモード。</p>
         <button class="btn red" id="soloBtn">▶ 1人でプレイ開始</button>
       </div>
 
       <div class="card">
         <h2>👥 2人でオンライン</h2>
-        <p>キッチン担当とホール担当に分かれて協力！部屋を作る人が役割を選ぶよ。</p>
+        <p>キッチン担当とホール担当に分かれて協力！部屋を作る人が役割とモードを選ぶよ。</p>
         <div class="role-btns" id="roleBtns">
           <button id="roleKitchen" class="sel">🍳 わたしはキッチン担当</button>
           <button id="roleHall">🛎️ わたしはホール担当</button>
@@ -228,7 +289,7 @@
         <p class="status"><span class="dot" id="guestDot"></span><span id="guestStatus">まだ入ってないよ</span></p>
         <div class="log" id="commLog">通信ログ：ここに接続の様子が出るよ</div>
       </div>
-      <p class="ver-mini">PANIC KITCHEN バージョン 1</p>
+      <p class="ver-mini">PANIC KITCHEN バージョン 2</p>
     </section>
 
     <!-- ===== ゲーム ===== -->
@@ -238,13 +299,26 @@
         <div class="hud-box">💰 <span id="hudSales">¥0</span></div>
         <div class="hud-box small">🍽 提供 <span id="hudServed">0</span></div>
         <div class="hud-box small" id="hudRole">🍳 キッチン</div>
+        <div class="hud-box small" id="hudDiff">😊 ノーマル</div>
         <div class="spacer"></div>
         <div class="hud-box small"><span class="dot" id="netDot"></span><span id="netStat">ソロ</span></div>
         <button class="icon-btn" id="quitBtn">やめる</button>
       </div>
-      <div id="stageWrap">
-        <canvas id="game" width="960" height="640"></canvas>
-        <div id="toast"></div>
+      <div id="gameLayout">
+        <div id="stageWrap">
+          <div id="stage3d"></div>
+          <div id="toast"></div>
+        </div>
+        <aside id="sidePanel">
+          <div class="side-box">
+            <h3>📋 注文＆手順チェック</h3>
+            <div id="orderPanel"><p class="side-empty">注文はまだないよ</p></div>
+          </div>
+          <div class="side-box">
+            <h3>📖 レシピ</h3>
+            <div id="recipePanel"></div>
+          </div>
+        </aside>
       </div>
       <div id="promptBar"><span class="key">SPACE</span><span id="promptTxt">お客さんを待とう…</span></div>
       <div id="touchUI">
@@ -277,46 +351,134 @@
     <script>
     'use strict';
     /* =========================================================
-       PANIC KITCHEN バージョン1
+       PANIC KITCHEN バージョン2
+       上から3D（Three.js ボクセル調）／ファストフードメニュー
        ソロ＝ローカル完結 / オンライン＝ホスト権威型 PeerJS
        ========================================================= */
-    var VER = '1';
-    var PEER_PREFIX = 'pk-v1-';
+    var VER = '2';
+    var PEER_PREFIX = 'pk-v2-';
 
-    /* ---------- 定数 ---------- */
-    var W = 960, H = 640;
+    /* ---------- 料理定義 ---------- */
+    /* recipe: 組み立て台で合わせる材料（null=組み立て不要） */
     var DISHES = {
-      salad:  { name:'サラダ',     icon:'🥗', price:600, need:'tomato_cut' },
-      burger: { name:'ハンバーグ', icon:'🍔', price:900, need:'meat_cooked' },
-      potofu: { name:'ポトフ',     icon:'🍲', price:800, need:'potato_cooked' }
+      burger:      { name:'ハンバーガー',       icon:'🍔', price:900,  recipe:['bun','patty'] },
+      double:      { name:'ダブルハンバーガー', icon:'🍔', price:1500, recipe:['bun','patty','patty'] },
+      nugget:      { name:'ナゲット',           icon:'🍗', price:600,  recipe:['nugget_fried'] },
+      bignugget:   { name:'ビッグナゲット',     icon:'🍗', price:950,  recipe:['nugget_fried','nugget_fried'] },
+      potato:      { name:'ポテト',             icon:'🍟', price:500,  recipe:['fries_fried'] },
+      potatoS:     { name:'ポテトS',            icon:'🍟', price:400,  recipe:['fries_fried'] },
+      potatoM:     { name:'ポテトM',            icon:'🍟', price:750,  recipe:['fries_fried','fries_fried'] },
+      drink:       { name:'ドリンク',           icon:'🥤', price:300,  recipe:null },
+      drink_tea:   { name:'お茶',               icon:'🍵', price:320,  recipe:null },
+      drink_cider: { name:'サイダー',           icon:'🥤', price:320,  recipe:null },
+      drink_orange:{ name:'オレンジ',           icon:'🍊', price:320,  recipe:null },
+      drink_grape: { name:'グレープ',           icon:'🍇', price:320,  recipe:null },
+      sauce:       { name:'ソース単品',         icon:'🫙', price:200,  recipe:null }
     };
+    var MENU_NORMAL = ['burger','nugget','potato','drink'];
+    var MENU_HARD = ['burger','double','potatoS','potatoM','nugget','bignugget','drink_tea','drink_cider','drink_orange','drink_grape','sauce'];
+    function menuFor(diff){ return diff === 'hard' ? MENU_HARD : MENU_NORMAL; }
+
+    /* レシピの図解（材料→工程→完成） */
+    var RECIPE_FLOW = {
+      burger:      ['🍞 パン','🥩 肉','🔥 グリルで焼く','🍽️ 組み立て台で合わせる'],
+      double:      ['🍞 パン','🥩 肉×2','🔥 グリルで焼く','🍽️ 組み立て台で合わせる'],
+      nugget:      ['🍗 鶏肉','🔪 まな板で切る','🍳 フライヤーで揚げる','🍽️ 組み立て台で盛る'],
+      bignugget:   ['🍗 鶏肉×2','🔪 まな板で切る','🍳 フライヤーで揚げる','🍽️ 組み立て台で盛る'],
+      potato:      ['🥔 じゃがいも','🔪 まな板で切る','🍳 フライヤーで揚げる','🍽️ 組み立て台で盛る'],
+      potatoS:     ['🥔 じゃがいも×1','🔪 まな板で切る','🍳 フライヤーで揚げる（短め）','🍽️ 組み立て台で盛る'],
+      potatoM:     ['🥔 じゃがいも×2','🔪 まな板で切る','🍳 フライヤーで揚げる（長め）','🍽️ 組み立て台で盛る'],
+      drink:       ['🥤 カップを取る','🖲️ ドリンクマシンで注ぐ'],
+      drink_tea:   ['🥤 カップを取る','🖲️ マシンで「お茶」を選んで注ぐ'],
+      drink_cider: ['🥤 カップを取る','🖲️ マシンで「サイダー」を選んで注ぐ'],
+      drink_orange:['🥤 カップを取る','🖲️ マシンで「オレンジ」を選んで注ぐ'],
+      drink_grape: ['🥤 カップを取る','🖲️ マシンで「グレープ」を選んで注ぐ'],
+      sauce:       ['🫙 ソース箱から取る','🍽️ そのまま提供OK']
+    };
+    /* 注文チェックリストの手順：{label, kind, n} … kindがn個そろう or 完成品があればチェック */
+    var RECIPE_STEPS = {
+      burger:      [ {label:'パンを取る', kind:'bun', n:1}, {label:'肉をグリルで焼く→パティ', kind:'patty', n:1}, {label:'組み立て台で合わせる', kind:'dish_burger', n:1} ],
+      double:      [ {label:'パンを取る', kind:'bun', n:1}, {label:'肉をグリルで焼く→パティ×2', kind:'patty', n:2}, {label:'組み立て台で合わせる', kind:'dish_double', n:1} ],
+      nugget:      [ {label:'鶏肉をまな板で切る', kind:'chicken_cut', n:1}, {label:'フライヤーで揚げる', kind:'nugget_fried', n:1}, {label:'組み立て台で盛る', kind:'dish_nugget', n:1} ],
+      bignugget:   [ {label:'鶏肉をまな板で切る×2', kind:'chicken_cut', n:2}, {label:'フライヤーで揚げる×2', kind:'nugget_fried', n:2}, {label:'組み立て台で盛る', kind:'dish_bignugget', n:1} ],
+      potato:      [ {label:'じゃがいもをまな板で切る', kind:'potato_cut', n:1}, {label:'フライヤーで揚げる', kind:'fries_fried', n:1}, {label:'組み立て台で盛る', kind:'dish_potato', n:1} ],
+      potatoS:     [ {label:'じゃがいもをまな板で切る', kind:'potato_cut', n:1}, {label:'フライヤーで揚げる', kind:'fries_fried', n:1}, {label:'組み立て台で盛る', kind:'dish_potatoS', n:1} ],
+      potatoM:     [ {label:'じゃがいもをまな板で切る×2', kind:'potato_cut', n:2}, {label:'フライヤーで揚げる×2', kind:'fries_fried', n:2}, {label:'組み立て台で盛る', kind:'dish_potatoM', n:1} ],
+      drink:       [ {label:'カップを取る', kind:'cup', n:1}, {label:'ドリンクマシンで注ぐ', kind:'dish_drink', n:1} ],
+      drink_tea:   [ {label:'カップを取る', kind:'cup', n:1}, {label:'マシンで「お茶」を注ぐ', kind:'dish_drink_tea', n:1} ],
+      drink_cider: [ {label:'カップを取る', kind:'cup', n:1}, {label:'マシンで「サイダー」を注ぐ', kind:'dish_drink_cider', n:1} ],
+      drink_orange:[ {label:'カップを取る', kind:'cup', n:1}, {label:'マシンで「オレンジ」を注ぐ', kind:'dish_drink_orange', n:1} ],
+      drink_grape: [ {label:'カップを取る', kind:'cup', n:1}, {label:'マシンで「グレープ」を注ぐ', kind:'dish_drink_grape', n:1} ],
+      sauce:       [ {label:'ソース箱から取る（そのまま提供）', kind:'dish_sauce', n:1} ]
+    };
+    /* ドリンクの味（ハード） */
+    var FLAVORS = [
+      { key:'drink_tea',    name:'お茶',     icon:'🍵' },
+      { key:'drink_cider',  name:'サイダー', icon:'🥤' },
+      { key:'drink_orange', name:'オレンジ', icon:'🍊' },
+      { key:'drink_grape',  name:'グレープ', icon:'🍇' }
+    ];
+
     var ITEM_NAME = {
-      tomato:'トマト', tomato_cut:'切ったトマト',
-      meat:'肉', meat_cooked:'焼けた肉',
-      potato:'じゃがいも', potato_cut:'切ったじゃがいも', potato_cooked:'煮えたじゃがいも',
-      burnt:'焦げたもの', ticket:'注文票',
-      dish_salad:'サラダ', dish_burger:'ハンバーグ', dish_potofu:'ポトフ'
+      bun:'パン', meat:'肉', patty:'焼けたパティ',
+      chicken:'鶏肉', chicken_cut:'切った鶏肉', nugget_fried:'揚がったナゲット',
+      potato:'じゃがいも', potato_cut:'切ったじゃがいも', fries_fried:'揚がったポテト',
+      cup:'カップ', burnt:'焦げたもの', ticket:'注文票'
     };
     var ITEM_ICON = {
-      tomato:'🍅', tomato_cut:'🍅', meat:'🥩', meat_cooked:'🍖',
-      potato:'🥔', potato_cut:'🥔', potato_cooked:'🥔', burnt:'⬛', ticket:'📋',
-      dish_salad:'🥗', dish_burger:'🍔', dish_potofu:'🍲'
+      bun:'🍞', meat:'🥩', patty:'🍖',
+      chicken:'🍗', chicken_cut:'🍗', nugget_fried:'🍗',
+      potato:'🥔', potato_cut:'🥔', fries_fried:'🍟',
+      cup:'🥤', burnt:'⬛', ticket:'📋'
     };
-    var CUTTABLE = { tomato:'tomato_cut', potato:'potato_cut' };
-    var COOKABLE = { meat:'meat_cooked', potato_cut:'potato_cooked' };
+    Object.keys(DISHES).forEach(function(k){
+      ITEM_NAME['dish_'+k] = DISHES[k].name;
+      ITEM_ICON['dish_'+k] = DISHES[k].icon;
+    });
+    var CUTTABLE = { chicken:'chicken_cut', potato:'potato_cut' };
+    var GRILLABLE = { meat:'patty' };
+    var FRYABLE = { chicken_cut:'nugget_fried', potato_cut:'fries_fried' };
     var GAME_TIME = 180;
+    var W = 960, H = 640;
 
-    /* 店のレイアウト */
+    /* 持ったときの「次に何をするか」ガイド */
+    function nextStepHint(kind){
+      if (!kind) return '';
+      switch(kind){
+        case 'bun': return '次：組み立て台へ持っていこう（パティと合わせる）';
+        case 'meat': return '次：グリルで焼こう';
+        case 'patty': return '次：組み立て台へ（パンと合わせる）';
+        case 'chicken': return '次：まな板で切ろう';
+        case 'chicken_cut': return '次：フライヤーで揚げよう';
+        case 'nugget_fried': return '次：組み立て台で盛り付けよう';
+        case 'potato': return '次：まな板で切ろう';
+        case 'potato_cut': return '次：フライヤーで揚げよう';
+        case 'fries_fried': return '次：組み立て台で盛り付けよう';
+        case 'cup': return '次：ドリンクマシンで注ごう';
+        case 'ticket': return '次：カウンターに置いてキッチンに伝えよう';
+        case 'burnt': return '次：ゴミ箱へ捨てよう';
+        default:
+          if (kind.indexOf('dish_') === 0) return '次：カウンターに置くか、注文したテーブルへ運ぼう';
+          return '';
+      }
+    }
+
+    /* 店のレイアウト（2D論理座標 → 3Dに投影して描く） */
     var BOXES = [
-      { id:'box_tomato', x:20,  y:96,  w:78, h:62, item:'tomato', label:'トマト', col:'#e2483a' },
-      { id:'box_meat',   x:20,  y:190, w:78, h:62, item:'meat',   label:'肉',     col:'#c96f4a' },
-      { id:'box_potato', x:20,  y:284, w:78, h:62, item:'potato', label:'じゃが', col:'#d9a441' }
+      { id:'box_bun',     x:14, y:88,  w:74, h:66, item:'bun',       label:'パン',   col:'#e8b34b' },
+      { id:'box_meat',    x:14, y:170, w:74, h:66, item:'meat',      label:'肉',     col:'#c96f4a' },
+      { id:'box_chicken', x:14, y:252, w:74, h:66, item:'chicken',   label:'鶏肉',   col:'#e8a2b4' },
+      { id:'box_potato',  x:14, y:334, w:74, h:66, item:'potato',    label:'じゃが', col:'#d9a441' },
+      { id:'box_cup',     x:14, y:416, w:74, h:66, item:'cup',       label:'カップ', col:'#7fb6d9' },
+      { id:'box_sauce',   x:14, y:498, w:74, h:66, item:'dish_sauce',label:'ソース', col:'#a9713f' }
     ];
-    var BOARDS = [ {x:132,y:96,w:86,h:62}, {x:132,y:190,w:86,h:62} ];
-    var STOVES = [ {x:132,y:284,w:86,h:62}, {x:248,y:284,w:86,h:62} ];
-    var PLATING = { x:248, y:96, w:110, h:62 };
-    var TRASH = { x:20, y:452, w:78, h:62 };
-    var COUNTER = { x:402, y:64, w:54, h:476 }; /* y64..540, 下は通り抜け口 */
+    var BOARDS = [ {x:112,y:88,w:84,h:66}, {x:112,y:170,w:84,h:66} ];
+    var GRILLS = [ {x:214,y:88,w:84,h:66}, {x:214,y:170,w:84,h:66} ];
+    var FRYERS = [ {x:112,y:252,w:84,h:66}, {x:214,y:252,w:84,h:66} ];
+    var DRINKM = { x:112, y:334, w:84, h:66 };
+    var ASSEMBLY = { x:214, y:334, w:120, h:66 };
+    var TRASH = { x:112, y:416, w:84, h:66 };
+    var COUNTER = { x:402, y:64, w:54, h:476 };
     var SLOTS = [0,1,2,3].map(function(i){ return { x:429, y:138 + i*108 }; });
     var TABLES = [
       { cx:618, cy:158 }, { cx:828, cy:158 },
@@ -328,32 +490,38 @@
     var SOLIDS = [];
     BOXES.forEach(function(b){ SOLIDS.push(b); });
     BOARDS.forEach(function(b){ SOLIDS.push(b); });
-    STOVES.forEach(function(b){ SOLIDS.push(b); });
-    SOLIDS.push(PLATING); SOLIDS.push(TRASH); SOLIDS.push(COUNTER); SOLIDS.push(REGISTER);
+    GRILLS.forEach(function(b){ SOLIDS.push(b); });
+    FRYERS.forEach(function(b){ SOLIDS.push(b); });
+    SOLIDS.push(DRINKM); SOLIDS.push(ASSEMBLY); SOLIDS.push(TRASH); SOLIDS.push(COUNTER); SOLIDS.push(REGISTER);
     TABLES.forEach(function(t){ SOLIDS.push({ x:t.cx-t.w/2, y:t.cy-t.h/2, w:t.w, h:t.h }); });
 
     /* ---------- 状態 ---------- */
     var mode = 'solo';           /* solo | host | guest */
     var myRole = 'both';         /* kitchen | hall | both */
     var hostRoleChoice = 'kitchen';
+    var difficultyChoice = 'normal';  /* メニューで選んだ難易度 */
+    var curDifficulty = 'normal';     /* 進行中の難易度 */
     var S = null;                /* ホスト/ソロの権威状態 */
     var view = null;             /* ゲストの描画用スナップショット */
     var running = false;
     var lastTs = 0;
 
-    function newState(){
+    function newState(diff){
       return {
-        phase:'playing', timeLeft:GAME_TIME, elapsed:0,
+        phase:'playing', timeLeft:GAME_TIME, elapsed:0, difficulty:diff,
         sales:0, tips:0, served:0, angry:0, ordersTaken:0,
         players:[
           { x:300, y:520, vx:0, vy:0, dir:1, hold:null, role:'kitchen', name:'キッチン', walk:0 },
           { x:700, y:520, vx:0, vy:0, dir:-1, hold:null, role:'hall', name:'ホール', walk:0 }
         ],
         customers:[], nextCustId:1, spawnT:1.2,
-        orders:[],                       /* キッチンの注文ボード（dish key） */
+        orders:[],
         slots:[null,null,null,null],
         boards: BOARDS.map(function(){ return { item:null, prog:0, done:false }; }),
-        stoves: STOVES.map(function(){ return { item:null, prog:0, stage:null, burnT:0 }; }),
+        grills: GRILLS.map(function(){ return { item:null, prog:0, stage:null, burnT:0 }; }),
+        fryers: FRYERS.map(function(){ return { item:null, prog:0, stage:null, burnT:0 }; }),
+        drink: { state:null, prog:0, dish:null, flavorIdx:0 },
+        assembly: { items:[], dish:null },
         msg:'', msgSeq:0, msgT:0,
         guestIn:{ dx:0, dy:0, act:false }
       };
@@ -361,22 +529,73 @@
     function toast(msg){
       S.msg = msg; S.msgSeq++; S.msgT = 3.2;
     }
+    function maxPatience(){ return curDifficulty === 'hard' ? 62 : 85; }
+    function curFlavorKey(){
+      if (curDifficulty !== 'hard') return 'drink';
+      return FLAVORS[S ? S.drink.flavorIdx % FLAVORS.length : 0].key;
+    }
+    function curFlavorName(){
+      if (curDifficulty !== 'hard') return 'ドリンク';
+      return FLAVORS[S ? S.drink.flavorIdx % FLAVORS.length : 0].name;
+    }
+
+    /* ---------- チェックリスト用：世界にある材料を数える ---------- */
+    function countOf(kind){
+      var n = 0;
+      S.players.forEach(function(p){ if (p.hold && p.hold.kind === kind) n++; });
+      S.slots.forEach(function(s){ if (s === kind) n++; });
+      S.assembly.items.forEach(function(s){ if (s === kind) n++; });
+      if (S.assembly.dish === kind) n++;
+      S.boards.forEach(function(b){
+        if (!b.item) return;
+        if (b.item === kind) n++;
+        if (b.done && CUTTABLE[b.item] === kind) n++;
+      });
+      S.grills.forEach(function(g){
+        if (!g.item) return;
+        if (g.item === kind) n++;
+        if (g.stage === 'cooked' && GRILLABLE[g.item] === kind) n++;
+      });
+      S.fryers.forEach(function(f){
+        if (!f.item) return;
+        if (f.item === kind) n++;
+        if (f.stage === 'cooked' && FRYABLE[f.item] === kind) n++;
+      });
+      if (S.drink.state === 'done' && S.drink.dish === kind) n++;
+      if (S.drink.state === 'filling' && kind === 'cup') n++;
+      return n;
+    }
+    function ordersDetail(){
+      return S.orders.map(function(dk){
+        var steps = (RECIPE_STEPS[dk] || []).map(function(st){
+          return countOf(st.kind) >= st.n || countOf('dish_' + dk) >= 1;
+        });
+        return { dish:dk, steps:steps };
+      });
+    }
 
     /* ---------- 描画用スナップショット ---------- */
     function snapshot(){
       return {
-        t:'snap', timeLeft:Math.max(0, Math.ceil(S.timeLeft)),
+        t:'snap', timeLeft:Math.max(0, Math.ceil(S.timeLeft)), difficulty:S.difficulty,
         sales:S.sales, tips:S.tips, served:S.served, angry:S.angry, ordersTaken:S.ordersTaken,
         players:S.players.map(function(p){ return { x:Math.round(p.x), y:Math.round(p.y), dir:p.dir, hold:p.hold, role:p.role, walk:p.walk }; }),
-        customers:S.customers.map(function(c){ return { x:Math.round(c.x), y:Math.round(c.y), state:c.state, dish:c.dish, pat:c.maxPat>0? +(c.pat/c.maxPat).toFixed(2):0, col:c.col, table:c.table }; }),
+        customers:S.customers.map(function(c){ return { id:c.id, x:Math.round(c.x), y:Math.round(c.y), state:c.state, dish:c.dish, pat:c.maxPat>0? +(c.pat/c.maxPat).toFixed(2):0, col:c.col, table:c.table }; }),
         orders:S.orders.slice(),
+        ordersDetail:ordersDetail(),
         slots:S.slots.slice(),
         boards:S.boards.map(function(b){ return { item:b.item, prog:+b.prog.toFixed(2), done:b.done }; }),
-        stoves:S.stoves.map(function(s){ return { item:s.item, prog:+s.prog.toFixed(2), stage:s.stage, burnT:+s.burnT.toFixed(1) }; }),
+        grills:S.grills.map(function(s){ return { item:s.item, prog:+s.prog.toFixed(2), stage:s.stage, burnT:+s.burnT.toFixed(1) }; }),
+        fryers:S.fryers.map(function(s){ return { item:s.item, prog:+s.prog.toFixed(2), stage:s.stage, burnT:+s.burnT.toFixed(1) }; }),
+        drink:{ state:S.drink.state, prog:+S.drink.prog.toFixed(2), dish:S.drink.dish, flavorIdx:S.drink.flavorIdx },
+        assembly:{ items:S.assembly.items.slice(), dish:S.assembly.dish },
         msg:S.msg, msgSeq:S.msgSeq,
         labels:S.players.map(function(p){
           var a = findAction(p);
-          return a ? a.label : (p.hold ? '持っている：'+ITEM_NAME[p.hold.kind] : '');
+          if (a) return a.label;
+          var st = stationStatus(p);
+          if (st) return st;
+          return p.hold ? '持っている：'+ITEM_NAME[p.hold.kind]+'｜'+nextStepHint(p.hold.kind) : '';
         })
       };
     }
@@ -385,15 +604,16 @@
       var oldSeq = view ? view.msgSeq : 0;
       view = snap;
       view.disp = oldDisp || JSON.parse(JSON.stringify(snap));
+      if (snap.difficulty) curDifficulty = snap.difficulty;
       if (snap.msgSeq !== oldSeq && snap.msg) showToast(snap.msg);
     }
 
     /* ---------- DOM ---------- */
     function $(id){ return document.getElementById(id); }
-    var cv = $('game'), ctx = cv.getContext('2d');
     function showScreen(id){
       ['menuScr','gameScr','resultScr'].forEach(function(s){ $(s).classList.toggle('on', s===id); });
       window.scrollTo(0,0);
+      if (id === 'gameScr') setTimeout(resizeThree, 30);
     }
     var toastTimer = null;
     function showToast(msg){
@@ -467,24 +687,18 @@
     }
     function spawnCustomer(){
       var ti = freeTable(); if (ti < 0) return;
-      var keys = Object.keys(DISHES);
+      var keys = menuFor(S.difficulty);
       var dish = keys[Math.floor(Math.random()*keys.length)];
+      var mp = maxPatience();
       var c = {
         id:S.nextCustId++, table:ti, dish:dish,
         x:DOOR.x, y:DOOR.y+16, state:'entering',
-        pat:80, maxPat:80, eatT:0,
+        pat:mp, maxPat:mp, eatT:0,
         col:CUST_COLORS[Math.floor(Math.random()*CUST_COLORS.length)],
         seed:Math.random()*10
       };
       TABLES[ti].customer = c;
       S.customers.push(c);
-    }
-    function removeCustomer(c){
-      var t = TABLES[c.table]; if (t && t.customer === c) t.customer = null;
-      /* 注文ボードからも消す */
-      var oi = S.orders.indexOf(c.dish);
-      if (oi >= 0 && (c.state==='ordered' || c.state==='waiting-order')) S.orders.splice(oi,1);
-      S.customers.splice(S.customers.indexOf(c), 1);
     }
     function updateCustomers(dt){
       for (var i=S.customers.length-1;i>=0;i--){
@@ -502,7 +716,6 @@
           c.eatT -= dt;
           if (c.eatT <= 0){ c.state='waiting-payment'; toast('🧾 お客さんが会計待ち！'); }
         } else {
-          /* waiting-order / ordered / waiting-payment は辛抱が減る */
           c.pat -= dt;
           if (c.pat <= 0){
             S.angry++; S.sales = Math.max(0, S.sales - 200);
@@ -515,29 +728,101 @@
           }
         }
       }
-      /* スポーン */
       if (S.timeLeft > 18){
         S.spawnT -= dt;
         if (S.spawnT <= 0){
           spawnCustomer();
-          S.spawnT = 7 + Math.random()*6;
+          S.spawnT = (S.difficulty === 'hard' ? 6 : 7) + Math.random()*6;
         }
       }
     }
     function updateStations(dt){
       S.boards.forEach(function(b){
-        if (b.item && !b.done){ b.prog += dt/3; if (b.prog >= 1){ b.prog = 1; b.done = true; } }
+        if (b.item && !b.done){ b.prog += dt/2.5; if (b.prog >= 1){ b.prog = 1; b.done = true; } }
       });
-      S.stoves.forEach(function(s){
-        if (!s.item) return;
-        if (s.stage === 'cooking'){ s.prog += dt/4.2; if (s.prog >= 1){ s.prog = 1; s.stage='cooked'; s.burnT = 7; } }
-        else if (s.stage === 'cooked'){ s.burnT -= dt; if (s.burnT <= 0){ s.item='burnt'; s.stage='burnt'; toast('🔥 焦げた！ゴミ箱へ！'); beep(200,.2,'sawtooth'); } }
+      [S.grills, S.fryers].forEach(function(list){
+        list.forEach(function(s){
+          if (!s.item) return;
+          if (s.stage === 'cooking'){ s.prog += dt/4; if (s.prog >= 1){ s.prog = 1; s.stage='cooked'; s.burnT = 7; } }
+          else if (s.stage === 'cooked'){ s.burnT -= dt; if (s.burnT <= 0){ s.item='burnt'; s.stage='burnt'; toast('🔥 焦げた！ゴミ箱へ！'); beep(200,.2,'sawtooth'); } }
+        });
       });
+      if (S.drink.state === 'filling'){
+        S.drink.prog += dt/1.8;
+        if (S.drink.prog >= 1){
+          S.drink.prog = 1; S.drink.state = 'done';
+          S.drink.dish = 'dish_' + curFlavorKey();
+          toast(ITEM_ICON[S.drink.dish]+' '+ITEM_NAME[S.drink.dish]+'が注げた！');
+          beep(990,.08);
+        }
+      }
     }
 
     /* ---------- アクション判定 ---------- */
     function holdKind(p){ return p.hold ? p.hold.kind : null; }
     function dishOfItem(kind){ return kind && kind.indexOf('dish_')===0 ? kind.slice(5) : null; }
+    function multisetEq(a, b){
+      if (a.length !== b.length) return false;
+      var x = a.slice().sort(), y = b.slice().sort();
+      for (var i=0;i<x.length;i++) if (x[i] !== y[i]) return false;
+      return true;
+    }
+    function isSubMultiset(part, whole){
+      var w = whole.slice();
+      for (var i=0;i<part.length;i++){
+        var ix = w.indexOf(part[i]);
+        if (ix < 0) return false;
+        w.splice(ix,1);
+      }
+      return true;
+    }
+    /* 組み立て台：今の材料で作れる料理キー（完全一致） */
+    function assemblyMatch(items){
+      var found = null;
+      menuFor(S.difficulty).forEach(function(k){
+        var r = DISHES[k].recipe;
+        if (r && multisetEq(items, r)) found = k;
+      });
+      return found;
+    }
+    /* 組み立て台：この材料を足しても何か作れるか */
+    function assemblyCanAdd(kind){
+      var trial = S.assembly.items.concat([kind]);
+      return menuFor(S.difficulty).some(function(k){
+        var r = DISHES[k].recipe;
+        return r && isSubMultiset(trial, r);
+      });
+    }
+
+    /* 近くの調理台の状態ガイド（アクションが無いとき） */
+    function stationStatus(p){
+      var found = '';
+      function near(x, y, r){ return Math.hypot(p.x-x, p.y-y) <= r; }
+      S.boards.forEach(function(b, i){
+        var bb = BOARDS[i];
+        if (b.item && !b.done && near(bb.x+bb.w/2, bb.y+bb.h/2, 78)) found = '🔪 切ってる最中…もうちょっと！';
+        else if (b.item && b.done && near(bb.x+bb.w/2, bb.y+bb.h/2, 78)) found = '✔ 切れた！まな板から取ろう';
+      });
+      S.grills.forEach(function(g, i){
+        var gg = GRILLS[i];
+        if (!g.item) return;
+        if (g.stage === 'cooking' && near(gg.x+gg.w/2, gg.y+gg.h/2, 78)) found = '🔥 焼いてる最中…';
+        else if (g.stage === 'cooked' && near(gg.x+gg.w/2, gg.y+gg.h/2, 78)) found = '✔ 焼けた！焦げる前に取ろう';
+      });
+      S.fryers.forEach(function(f, i){
+        var ff = FRYERS[i];
+        if (!f.item) return;
+        if (f.stage === 'cooking' && near(ff.x+ff.w/2, ff.y+ff.h/2, 78)) found = '🍳 揚げてる最中…';
+        else if (f.stage === 'cooked' && near(ff.x+ff.w/2, ff.y+ff.h/2, 78)) found = '✔ 揚がった！焦げる前に取ろう';
+      });
+      if (S.drink.state === 'filling' && near(DRINKM.x+DRINKM.w/2, DRINKM.y+DRINKM.h/2, 80)) found = '🖲️ '+curFlavorName()+'を注いでる最中…';
+      if (S.drink.state === 'done' && near(DRINKM.x+DRINKM.w/2, DRINKM.y+DRINKM.h/2, 80)) found = '✔ '+ITEM_NAME[S.drink.dish]+'が注げた！取ろう';
+      if ((S.assembly.items.length || S.assembly.dish) && near(ASSEMBLY.x+ASSEMBLY.w/2, ASSEMBLY.y+ASSEMBLY.h/2, 88)){
+        if (S.assembly.dish) found = '✔ '+ITEM_NAME[S.assembly.dish]+'が完成してる！取ろう';
+        else found = '組み立て台：'+S.assembly.items.map(function(k){ return ITEM_NAME[k]; }).join('＋')+' が乗ってるよ';
+      }
+      return found;
+    }
 
     /* プレイヤーの近くで今できるアクションを1つ返す {label, run} */
     function findAction(p){
@@ -548,10 +833,10 @@
       TABLES.forEach(function(t, ti){
         var c = t.customer; if (!c) return;
         if (c.state === 'waiting-order' && !p.hold){
-          add(t.cx, t.cy, 86, '📋 注文を取る', function(){
+          add(t.cx, t.cy, 86, '📋 注文を取る（'+DISHES[c.dish].name+'）', function(){
             p.hold = { kind:'ticket', table:ti };
             c.state = 'ordered'; S.ordersTaken++;
-            toast('📋 注文を受けた！カウンターへ伝えよう');
+            toast('📋 '+DISHES[c.dish].name+'の注文！カウンターへ伝えよう');
             beep(880,.07);
           });
         }
@@ -600,7 +885,7 @@
       /* 材料箱 */
       BOXES.forEach(function(b){
         if (!p.hold){
-          add(b.x+b.w/2, b.y+b.h/2, 72, ITEM_ICON[b.item]+' '+b.label+'を取る', function(){
+          add(b.x+b.w/2, b.y+b.h/2, 72, ITEM_ICON[b.item]+' '+ITEM_NAME[b.item]+'を取る', function(){
             p.hold = { kind:b.item }; beep(620,.05);
           });
         }
@@ -618,33 +903,81 @@
           });
         }
       });
-      /* コンロ */
-      S.stoves.forEach(function(sv, si2){
-        var s = STOVES[si2], cx = s.x+s.w/2, cy = s.y+s.h/2;
+      /* グリル */
+      S.grills.forEach(function(sv, si2){
+        var s = GRILLS[si2], cx = s.x+s.w/2, cy = s.y+s.h/2;
         if (!p.hold && sv.item && sv.stage === 'cooked'){
-          add(cx, cy, 72, ITEM_ICON[COOKABLE[sv.item]||sv.item]+' できた！取る', function(){
-            p.hold = { kind:COOKABLE[sv.item] }; sv.item=null; sv.stage=null; sv.prog=0; beep(940,.08);
+          add(cx, cy, 72, '🍖 焼けたパティを取る', function(){
+            p.hold = { kind:GRILLABLE[sv.item] }; sv.item=null; sv.stage=null; sv.prog=0; beep(940,.08);
           });
         } else if (!p.hold && sv.item && sv.stage === 'burnt'){
           add(cx, cy, 72, '⬛ 焦げたものを取る', function(){
             p.hold = { kind:'burnt' }; sv.item=null; sv.stage=null; sv.prog=0; beep(300,.08);
           });
-        } else if (p.hold && COOKABLE[p.hold.kind] && !sv.item){
-          add(cx, cy, 72, '🔥 コンロに置く（焼く/煮る）', function(){
+        } else if (p.hold && GRILLABLE[p.hold.kind] && !sv.item){
+          add(cx, cy, 72, '🔥 グリルに置く（焼く）', function(){
             sv.item = p.hold.kind; sv.stage='cooking'; sv.prog=0; p.hold=null; beep(440,.05);
           });
         }
       });
-      /* 盛り付け台 */
+      /* フライヤー */
+      S.fryers.forEach(function(sv, si2){
+        var s = FRYERS[si2], cx = s.x+s.w/2, cy = s.y+s.h/2;
+        if (!p.hold && sv.item && sv.stage === 'cooked'){
+          add(cx, cy, 72, ITEM_ICON[FRYABLE[sv.item]||sv.item]+' 揚がった！取る', function(){
+            p.hold = { kind:FRYABLE[sv.item] }; sv.item=null; sv.stage=null; sv.prog=0; beep(940,.08);
+          });
+        } else if (!p.hold && sv.item && sv.stage === 'burnt'){
+          add(cx, cy, 72, '⬛ 焦げたものを取る', function(){
+            p.hold = { kind:'burnt' }; sv.item=null; sv.stage=null; sv.prog=0; beep(300,.08);
+          });
+        } else if (p.hold && FRYABLE[p.hold.kind] && !sv.item){
+          add(cx, cy, 72, '🍳 フライヤーに置く（揚げる）', function(){
+            sv.item = p.hold.kind; sv.stage='cooking'; sv.prog=0; p.hold=null; beep(440,.05);
+          });
+        }
+      });
+      /* ドリンクマシン */
       (function(){
-        var cx = PLATING.x+PLATING.w/2, cy = PLATING.y+PLATING.h/2;
-        if (p.hold){
-          var dk = null;
-          Object.keys(DISHES).forEach(function(k){ if (DISHES[k].need === p.hold.kind) dk = k; });
-          if (dk){
-            add(cx, cy, 76, DISHES[dk].icon+' '+DISHES[dk].name+'に盛り付ける', function(){
-              p.hold = { kind:'dish_'+dk };
-              toast(DISHES[dk].icon+' '+DISHES[dk].name+'完成！カウンターへ'); beep(1180,.1);
+        var cx = DRINKM.x+DRINKM.w/2, cy = DRINKM.y+DRINKM.h/2;
+        if (!p.hold && S.drink.state === 'done'){
+          add(cx, cy, 76, ITEM_ICON[S.drink.dish]+' '+ITEM_NAME[S.drink.dish]+'を取る', function(){
+            p.hold = { kind:S.drink.dish }; S.drink.state=null; S.drink.dish=null; S.drink.prog=0; beep(940,.08);
+          });
+        } else if (p.hold && p.hold.kind === 'cup' && !S.drink.state){
+          add(cx, cy, 76, '🖲️ '+curFlavorName()+'を注ぐ', function(){
+            S.drink.state='filling'; S.drink.prog=0; p.hold=null; beep(520,.06);
+          });
+        } else if (!p.hold && !S.drink.state && S.difficulty === 'hard'){
+          add(cx, cy, 76, '🔄 味を変える（今は'+curFlavorName()+'）', function(){
+            S.drink.flavorIdx = (S.drink.flavorIdx + 1) % FLAVORS.length;
+            toast('🖲️ ドリンクの味は「'+curFlavorName()+'」になった');
+            beep(660,.06);
+          });
+        }
+      })();
+      /* 組み立て台 */
+      (function(){
+        var cx = ASSEMBLY.x+ASSEMBLY.w/2, cy = ASSEMBLY.y+ASSEMBLY.h/2;
+        var asm = S.assembly;
+        if (!p.hold && asm.dish){
+          add(cx, cy, 84, ITEM_ICON[asm.dish]+' '+ITEM_NAME[asm.dish]+'を取る', function(){
+            p.hold = { kind:asm.dish }; asm.dish = null; beep(900,.07);
+          });
+        } else if (p.hold && !asm.dish && assemblyCanAdd(p.hold.kind)){
+          add(cx, cy, 84, '🍽️ 組み立て台に'+ITEM_NAME[p.hold.kind]+'を置く', function(){
+            asm.items.push(p.hold.kind); p.hold = null; beep(700,.06);
+          });
+        } else if (!p.hold && !asm.dish && asm.items.length){
+          var mk = assemblyMatch(asm.items);
+          if (mk){
+            add(cx, cy, 84, '🍽️ 組み立てる → '+DISHES[mk].name, function(){
+              asm.dish = 'dish_' + mk; asm.items = [];
+              toast(DISHES[mk].icon+' '+DISHES[mk].name+'完成！カウンターへ'); beep(1180,.1);
+            });
+          } else {
+            add(cx, cy, 84, ITEM_ICON[asm.items[asm.items.length-1]]+' '+ITEM_NAME[asm.items[asm.items.length-1]]+'を取り戻す', function(){
+              p.hold = { kind:asm.items.pop() }; beep(600,.05);
             });
           }
         }
@@ -666,7 +999,8 @@
     }
 
     function startGame(){
-      S = newState();
+      curDifficulty = (mode === 'guest') ? curDifficulty : difficultyChoice;
+      S = newState(curDifficulty);
       if (mode === 'solo'){
         S.players = [ { x:480, y:560, vx:0, vy:0, dir:1, hold:null, role:'both', name:'あなた', walk:0 } ];
         myRole = 'both';
@@ -684,7 +1018,8 @@
       running = true;
       showScreen('gameScr');
       updateRoleHud();
-      showToast('🔔 開店！お客さんが来るよ');
+      renderRecipePanel();
+      showToast('🔔 開店！（'+(curDifficulty==='hard'?'🔥ハード':'😊ノーマル')+'）お客さんが来るよ');
       if (mode === 'host') broadcastSnap(true);
     }
     function endGame(){
@@ -711,16 +1046,15 @@
     function updateRoleHud(){
       var label = mode==='solo' ? '👤 ひとり全役' : (myRole==='kitchen' ? '🍳 キッチン担当' : '🛎️ ホール担当');
       $('hudRole').textContent = label;
+      $('hudDiff').textContent = curDifficulty === 'hard' ? '🔥 ハード' : '😊 ノーマル';
       $('netStat').textContent = mode==='solo' ? 'ソロ' : (mode==='host' ? 'ホスト' : 'ゲスト');
       $('netDot').className = 'dot' + (mode==='solo' ? '' : ' ok');
     }
 
     function hostStep(dt){
-      /* 自分（players[0]） */
       var me = S.players[0];
       movePlayer(me, input.dx, input.dy, dt);
       if (input.actEdge){ var a0 = findAction(me); if (a0) a0.run(); input.actEdge = false; }
-      /* ゲスト */
       if (mode === 'host' && S.players[1]){
         var g = S.players[1];
         movePlayer(g, S.guestIn.dx, S.guestIn.dy, dt);
@@ -735,236 +1069,324 @@
     }
 
     /* =========================================================
-       描画（ちょい古め2D：太い輪郭＋ベタ塗り）
+       レシピ＆注文パネル（DOM・常時表示）
        ========================================================= */
-    var INK = '#33241a';
-    function rr(x, y, w, h, r){
-      ctx.beginPath();
-      ctx.moveTo(x+r, y);
-      ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
-      ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r);
-      ctx.closePath();
+    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+    function recipeCardHTML(k){
+      var d = DISHES[k];
+      var flow = RECIPE_FLOW[k].concat([d.icon + ' ' + d.name]).join(' → ');
+      return '<div class="recipe-card"><div class="rc-head"><span>' + d.icon + ' ' + esc(d.name) + '</span><span class="price">¥' + d.price + '</span></div>' +
+             '<div class="rc-flow">' + esc(flow) + '</div></div>';
     }
-    function box(x, y, w, h, r, fill, lw){
-      rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
-      ctx.lineWidth = lw||3; ctx.strokeStyle = INK; ctx.stroke();
+    function renderRecipePanel(){
+      $('recipePanel').innerHTML = menuFor(curDifficulty).map(recipeCardHTML).join('');
     }
-    function txt(s, x, y, size, col, align, bold){
-      ctx.font = (bold===false?'700 ':'800 ') + size + 'px "M PLUS Rounded 1c", sans-serif';
-      ctx.textAlign = align||'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,250,238,.9)';
-      ctx.strokeText(s, x, y); ctx.fillStyle = col||INK; ctx.fillText(s, x, y);
+    function renderMenuRecipes(){
+      $('menuRecipesNormal').innerHTML = MENU_NORMAL.map(function(k){
+        var d = DISHES[k];
+        return '<div class="menu-recipe"><div class="mr-head"><span>' + d.icon + ' ' + esc(d.name) + '</span><span class="price">¥' + d.price + '</span></div>' +
+               '<div class="mr-flow">' + esc(RECIPE_FLOW[k].concat([d.icon + ' 完成']).join(' → ')) + '</div></div>';
+      }).join('');
+      $('menuRecipesHard').innerHTML = MENU_HARD.map(function(k){
+        var d = DISHES[k];
+        return '<div class="menu-recipe"><div class="mr-head"><span>' + d.icon + ' ' + esc(d.name) + '</span><span class="price">¥' + d.price + '</span></div>' +
+               '<div class="mr-flow">' + esc(RECIPE_FLOW[k].concat([d.icon + ' 完成']).join(' → ')) + '</div></div>';
+      }).join('');
     }
-    function txtPlain(s, x, y, size, col, align){
-      ctx.font = '800 ' + size + 'px "M PLUS Rounded 1c", sans-serif';
-      ctx.textAlign = align||'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = col||INK; ctx.fillText(s, x, y);
-    }
-    function drawItemIcon(kind, x, y, size){
-      if (!kind) return;
-      ctx.font = size + 'px serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(ITEM_ICON[kind] || '❓', x, y);
-    }
-    function progressBar(x, y, w, ratio, col){
-      box(x-w/2, y, w, 9, 4, '#fff6e3', 2);
-      if (ratio > 0){
-        ctx.fillStyle = col;
-        var iw = Math.max(2, (w-4) * Math.min(1, ratio));
-        rr(x-w/2+2, y+2, iw, 5, 2); ctx.fill();
+    var orderPanelCache = '';
+    function renderOrderPanel(v){
+      if (!v || !v.ordersDetail) return;
+      var html;
+      if (!v.ordersDetail.length){
+        html = '<p class="side-empty">注文はまだないよ<br />（注文票をカウンターに置くと出るよ）</p>';
+      } else {
+        html = v.ordersDetail.map(function(od){
+          var d = DISHES[od.dish];
+          var steps = (RECIPE_STEPS[od.dish] || []).map(function(st, i){
+            var done = od.steps[i];
+            return '<li class="' + (done ? 'done' : 'todo') + '">' + (done ? '✅' : '⬜') + ' ' + esc(st.label) + '</li>';
+          }).join('');
+          return '<div class="order-card"><div class="oc-head">' + d.icon + ' ' + esc(d.name) + '</div><ul>' + steps + '</ul></div>';
+        }).join('');
       }
+      if (html !== orderPanelCache){ orderPanelCache = html; $('orderPanel').innerHTML = html; }
     }
 
-    function drawStore(v){
+    /* =========================================================
+       描画（Three.js ボクセル調・斜め上から見下ろす3D）
+       ========================================================= */
+    var renderer = null, scene = null, camera = null, threeOK = false;
+    var playerObjs = [], custObjs = {}, stationFx = { items:{}, bars:{} };
+    var emojiTexCache = {};
+    function toWorld(gx, gy){ return { x: gx - 480, z: gy - 320 }; }
+    function emojiTexture(ch){
+      if (emojiTexCache[ch]) return emojiTexCache[ch];
+      var cv2 = document.createElement('canvas'); cv2.width = 128; cv2.height = 128;
+      var c2 = cv2.getContext('2d');
+      c2.font = '96px serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle';
+      c2.fillText(ch, 64, 70);
+      var tex = new THREE.CanvasTexture(cv2);
+      emojiTexCache[ch] = tex;
+      return tex;
+    }
+    function makeEmojiSprite(ch, scale){
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTexture(ch), transparent: true, depthWrite: false }));
+      sp.scale.set(scale, scale, 1);
+      return sp;
+    }
+    function makeLabelSprite(text, fg, bg){
+      var cv2 = document.createElement('canvas'); cv2.width = 256; cv2.height = 72;
+      var tex = new THREE.CanvasTexture(cv2);
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sp.scale.set(104, 29, 1);
+      sp.userData.redraw = function(t){
+        var c2 = cv2.getContext('2d');
+        c2.clearRect(0, 0, 256, 72);
+        c2.fillStyle = bg || 'rgba(255,253,246,.92)';
+        c2.beginPath();
+        var r = 16, w = 256, h = 72;
+        c2.moveTo(r, 2); c2.arcTo(w-2, 2, w-2, h-2, r); c2.arcTo(w-2, h-2, 2, h-2, r); c2.arcTo(2, h-2, 2, 2, r); c2.arcTo(2, 2, w-2, 2, r); c2.closePath();
+        c2.fill();
+        c2.lineWidth = 4; c2.strokeStyle = '#33241a'; c2.stroke();
+        c2.font = '800 34px "M PLUS Rounded 1c", sans-serif';
+        c2.textAlign = 'center'; c2.textBaseline = 'middle';
+        c2.fillStyle = fg || '#33241a';
+        c2.fillText(t, 128, 38);
+        tex.needsUpdate = true;
+      };
+      sp.userData.redraw(text);
+      return sp;
+    }
+    function box3(w, h, d, col, x, y, z, parent){
+      var m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshLambertMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      m.castShadow = true; m.receiveShadow = true;
+      (parent || scene).add(m);
+      return m;
+    }
+    function stationBase(rect, hgt, col, label, labelCol){
+      var wpos = toWorld(rect.x + rect.w/2, rect.y + rect.h/2);
+      box3(rect.w, hgt, rect.h, col, wpos.x, hgt/2, wpos.z);
+      box3(rect.w + 8, 6, rect.h + 8, 0x8a5a3b, wpos.x, hgt + 3, wpos.z);
+      var lab = makeLabelSprite(label, labelCol || '#33241a');
+      lab.position.set(wpos.x, hgt + 42, wpos.z);
+      scene.add(lab);
+      return { cx: wpos.x, cz: wpos.z, top: hgt };
+    }
+    function stationFxFor(key, rect, hgt){
+      var wpos = toWorld(rect.x + rect.w/2, rect.y + rect.h/2);
+      var sp = makeEmojiSprite('🍞', 30);
+      sp.position.set(wpos.x, hgt + 24, wpos.z);
+      sp.visible = false;
+      scene.add(sp);
+      var barBg = box3(58, 5, 5, 0x33241a, wpos.x, hgt + 44, wpos.z);
+      barBg.castShadow = false;
+      var barFill = new THREE.Mesh(new THREE.BoxGeometry(1, 6, 6), new THREE.MeshBasicMaterial({ color: 0x43c465 }));
+      barFill.position.set(wpos.x - 27, hgt + 44, wpos.z);
+      scene.add(barFill);
+      barBg.visible = false; barFill.visible = false;
+      stationFx.items[key] = sp;
+      stationFx.bars[key] = { bg: barBg, fill: barFill, x: wpos.x };
+    }
+    function setStationFx(key, icon, prog, col){
+      var sp = stationFx.items[key], bar = stationFx.bars[key];
+      if (!sp || !bar) return;
+      if (icon){
+        sp.visible = true;
+        var tex = emojiTexture(icon);
+        if (sp.material.map !== tex){ sp.material.map = tex; sp.material.needsUpdate = true; }
+      } else sp.visible = false;
+      if (prog !== null && prog !== undefined){
+        bar.bg.visible = true; bar.fill.visible = true;
+        var wdt = Math.max(1, 54 * Math.min(1, Math.max(0, prog)));
+        bar.fill.scale.x = wdt;
+        bar.fill.position.x = bar.x - 27 + wdt/2;
+        bar.fill.material.color.setHex(col || 0x43c465);
+      } else { bar.bg.visible = false; bar.fill.visible = false; }
+    }
+
+    function buildCharacter(bodyCol, hatType){
+      var g = new THREE.Group();
+      var body = box3(30, 30, 26, bodyCol, 0, 17, 0, g);
+      var head = box3(24, 22, 22, 0xffd9b3, 0, 43, 0, g);
+      /* 目（カメラ側 = +z） */
+      box3(4, 5, 2, 0x33241a, -6, 45, 12, g).castShadow = false;
+      box3(4, 5, 2, 0x33241a, 6, 45, 12, g).castShadow = false;
+      if (hatType === 'chef'){
+        box3(28, 10, 26, 0xffffff, 0, 58, 0, g);
+        box3(18, 10, 18, 0xffffff, 0, 67, 0, g);
+      } else if (hatType === 'hall'){
+        box3(26, 8, 24, 0x33241a, 0, 56, -1, g);
+      } else {
+        box3(28, 9, 26, 0xe2483a, 0, 57, 0, g);
+      }
+      void body; void head;
+      var held = makeEmojiSprite('🍞', 26);
+      held.position.set(24, 66, 8);
+      held.visible = false;
+      g.add(held);
+      var name = makeLabelSprite('', '#33241a');
+      name.position.set(0, 92, 0);
+      name.scale.set(84, 24, 1);
+      g.add(name);
+      g.userData.held = held;
+      g.userData.name = name;
+      g.userData.nameKey = '';
+      scene.add(g);
+      return g;
+    }
+    function buildCustomerObj(c){
+      var g = new THREE.Group();
+      box3(28, 28, 24, parseInt(c.col.slice(1), 16) || 0x7fb069, 0, 15, 0, g);
+      box3(22, 20, 20, 0xffd9b3, 0, 39, 0, g);
+      box3(4, 5, 2, 0x33241a, -5, 41, 11, g).castShadow = false;
+      box3(4, 5, 2, 0x33241a, 5, 41, 11, g).castShadow = false;
+      /* 注文バブル */
+      var bcv = document.createElement('canvas'); bcv.width = 288; bcv.height = 144;
+      var btex = new THREE.CanvasTexture(bcv);
+      var bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: btex, transparent: true, depthWrite: false }));
+      bubble.scale.set(132, 66, 1);
+      bubble.position.set(0, 92, 0);
+      g.add(bubble);
+      scene.add(g);
+      return { g: g, bcv: bcv, btex: btex, lastKey: '', bodyCol: c.col };
+    }
+    function drawBubble(o, c){
+      var d = DISHES[c.dish];
+      var key = c.state + '|' + c.dish + '|' + Math.round(c.pat * 20);
+      if (key === o.lastKey) return;
+      o.lastKey = key;
+      var c2 = o.bcv.getContext('2d');
+      c2.clearRect(0, 0, 288, 144);
+      if (c.state === 'entering' || c.state === 'leaving') { o.btex.needsUpdate = true; return; }
+      var angry = c.pat <= 0.25;
+      c2.fillStyle = angry ? '#ffd7d2' : '#fffdf6';
+      c2.strokeStyle = '#33241a'; c2.lineWidth = 6;
+      c2.beginPath();
+      var r = 22, w = 288, h = 118;
+      c2.moveTo(r, 3); c2.arcTo(w-3, 3, w-3, h-3, r); c2.arcTo(w-3, h-3, 3, h-3, r); c2.arcTo(3, h-3, 3, 3, r); c2.arcTo(3, 3, w-3, 3, r); c2.closePath();
+      c2.fill(); c2.stroke();
+      c2.beginPath(); c2.moveTo(128, 116); c2.lineTo(160, 116); c2.lineTo(144, 140); c2.closePath();
+      c2.fillStyle = angry ? '#ffd7d2' : '#fffdf6'; c2.fill();
+      c2.lineWidth = 5; c2.strokeStyle = '#33241a'; c2.stroke();
+      if (c.state === 'eating'){
+        c2.font = '64px serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle';
+        c2.fillText('😋', 144, 56);
+      } else if (c.state === 'waiting-payment'){
+        c2.font = '800 40px "M PLUS Rounded 1c", sans-serif'; c2.fillStyle = '#33241a';
+        c2.textAlign = 'center'; c2.textBaseline = 'middle';
+        c2.fillText('🧾 会計まち', 144, 56);
+      } else {
+        c2.font = '58px serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle';
+        c2.fillText(d.icon, 58, 52);
+        c2.font = '800 33px "M PLUS Rounded 1c", sans-serif'; c2.fillStyle = '#33241a';
+        c2.textAlign = 'left';
+        c2.fillText(d.name, 96, 44);
+        c2.font = '800 24px "M PLUS Rounded 1c", sans-serif'; c2.fillStyle = c.state === 'waiting-order' ? '#b93327' : '#8a7a63';
+        c2.fillText(c.state === 'waiting-order' ? '注文まだ！' : '注文ずみ', 96, 84);
+        /* 辛抱バー */
+        c2.fillStyle = '#e8dcc2'; c2.fillRect(14, 100, 260, 12);
+        c2.fillStyle = c.pat > .5 ? '#43c465' : (c.pat > .25 ? '#f2b33d' : '#e2483a');
+        c2.fillRect(14, 100, Math.max(0, 260 * c.pat), 12);
+      }
+      o.btex.needsUpdate = true;
+    }
+
+    function initThree(){
+      if (typeof THREE === 'undefined') return;
+      var wrap = $('stage3d');
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      wrap.appendChild(renderer.domElement);
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x9fd3e8);
+      camera = new THREE.OrthographicCamera(-550, 550, 412, -412, 1, 4000);
+      camera.position.set(0, 780, 540);
+      camera.lookAt(0, 0, 10);
+      var amb = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(amb);
+      var sun = new THREE.DirectionalLight(0xfff2d8, 0.85);
+      sun.position.set(320, 640, 260);
+      sun.castShadow = true;
+      sun.shadow.camera.left = -620; sun.shadow.camera.right = 620;
+      sun.shadow.camera.top = 620; sun.shadow.camera.bottom = -620;
+      sun.shadow.mapSize.set(2048, 2048);
+      scene.add(sun);
+
       /* 床 */
-      ctx.fillStyle = '#cfe0d8'; ctx.fillRect(0, 0, W, H);            /* キッチン床 */
-      ctx.fillStyle = '#e6c188'; ctx.fillRect(COUNTER.x+COUNTER.w, 0, W-(COUNTER.x+COUNTER.w), H); /* ホール床 */
-      ctx.strokeStyle = 'rgba(51,36,26,.10)'; ctx.lineWidth = 1;
-      for (var gx=0; gx<W; gx+=48){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,H); ctx.stroke(); }
-      for (var gy=0; gy<H; gy+=48){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+      var kf = toWorld(201, 320); box3(402, 14, 640, 0xbfe3d0, kf.x, -7, kf.z).castShadow = false;
+      var hf = toWorld(708, 320); box3(504, 14, 640, 0xf0d9a8, hf.x, -7, hf.z).castShadow = false;
+      var mf = toWorld(429, 320); box3(54, 14, 640, 0xd9c9a8, mf.x, -7, mf.z).castShadow = false;
       /* ホールの絨毯 */
-      box(520, 250, 400, 210, 10, 'rgba(226,72,58,.16)', 2);
+      var rp = toWorld(720, 355); var rug = box3(400, 3, 210, 0xd9574a, rp.x, 1.5, rp.z);
+      rug.castShadow = false;
 
-      /* 注文ボード（キッチンの壁） */
-      box(10, 8, 382, 62, 8, '#4a3226', 3);
-      txtPlain('📋 注文ボード', 26, 26, 14, '#ffd9a0', 'left');
-      if (v.orders.length === 0) txtPlain('注文なし', 26, 52, 13, '#cbb894', 'left');
-      v.orders.slice(0, 7).forEach(function(k, i){
-        ctx.font = '24px serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
-        ctx.fillText(DISHES[k].icon, 24 + i*50, 52);
-      });
-      if (v.orders.length > 7) txtPlain('+'+(v.orders.length-7), 24 + 7*50, 52, 14, '#ffd9a0', 'left');
-
-      /* 材料箱 */
-      BOXES.forEach(function(b){
-        box(b.x, b.y, b.w, b.h, 8, b.col);
-        ctx.font = '30px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText(ITEM_ICON[b.item], b.x+b.w/2, b.y+24);
-        txtPlain(b.label+'箱', b.x+b.w/2, b.y+b.h-11, 12, '#fff');
-      });
-      /* まな板 */
-      BOARDS.forEach(function(b, i){
-        box(b.x, b.y, b.w, b.h, 8, '#deb887');
-        txtPlain('まな板', b.x+b.w/2, b.y+b.h-11, 12, INK);
-        var st = v.boards[i];
-        if (st.item){
-          drawItemIcon(st.item, b.x+b.w/2, b.y+24, 30);
-          if (!st.done) progressBar(b.x+b.w/2, b.y+b.h-24, 62, st.prog, '#2a9d8f');
-          else txtPlain('切れた！', b.x+b.w/2, b.y+b.h-24, 12, '#1d7a6d');
-        } else txtPlain('🔪', b.x+b.w/2, b.y+24, 22, INK);
-      });
-      /* コンロ */
-      STOVES.forEach(function(s, i){
-        box(s.x, s.y, s.w, s.h, 8, '#5b5b66');
-        ctx.fillStyle = '#33333c'; ctx.beginPath(); ctx.arc(s.x+s.w/2, s.y+24, 17, 0, 7); ctx.fill();
-        ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-        txtPlain('コンロ', s.x+s.w/2, s.y+s.h-11, 12, '#fff');
-        var sv = v.stoves[i];
-        if (sv.item){
-          if (sv.stage === 'cooking'){
-            ctx.font = '20px serif'; ctx.textAlign='center'; ctx.fillText('🔥', s.x+s.w/2, s.y+10);
-            drawItemIcon(sv.item, s.x+s.w/2, s.y+24, 26);
-            progressBar(s.x+s.w/2, s.y+s.h-24, 62, sv.prog, '#e2483a');
-          } else if (sv.stage === 'cooked'){
-            drawItemIcon(COOKABLE[sv.item]||sv.item, s.x+s.w/2, s.y+24, 28);
-            progressBar(s.x+s.w/2, s.y+s.h-24, 62, Math.max(0, sv.burnT/7), sv.burnT<3 ? '#e2483a' : '#f2b33d');
-            if (sv.burnT < 3) txtPlain('焦げる！', s.x+s.w/2, s.y+6, 12, '#ff6b5e');
-          } else {
-            drawItemIcon('burnt', s.x+s.w/2, s.y+24, 26);
-            txtPlain('焦げ…', s.x+s.w/2, s.y+s.h-24, 12, '#ff9d94');
-          }
-        }
-      });
-      /* 盛り付け台 */
-      box(PLATING.x, PLATING.y, PLATING.w, PLATING.h, 8, '#fdfdf8');
-      ctx.font = '26px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText('🍽️', PLATING.x+PLATING.w/2, PLATING.y+24);
-      txtPlain('盛り付け台', PLATING.x+PLATING.w/2, PLATING.y+PLATING.h-11, 12, INK);
-      /* ゴミ箱 */
-      box(TRASH.x, TRASH.y, TRASH.w, TRASH.h, 8, '#7a7f87');
-      ctx.font = '28px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText('🗑️', TRASH.x+TRASH.w/2, TRASH.y+26);
-      txtPlain('ゴミ箱', TRASH.x+TRASH.w/2, TRASH.y+TRASH.h-11, 12, '#fff');
+      /* 材料箱・設備 */
+      BOXES.forEach(function(b){ stationBase(b, 30, parseInt(b.col.slice(1), 16), b.label + ' ' + ITEM_ICON[b.item]); stationFxFor('box_' + b.item, b, 36); });
+      BOARDS.forEach(function(b, i){ stationBase(b, 26, 0xdeb887, 'まな板 🔪'); stationFxFor('board' + i, b, 32); });
+      GRILLS.forEach(function(b, i){ stationBase(b, 26, 0x5b5b66, 'グリル 🔥', '#ffffff'); stationFxFor('grill' + i, b, 32); });
+      FRYERS.forEach(function(b, i){ stationBase(b, 26, 0x3f6fb5, 'フライヤー 🍳', '#ffffff'); stationFxFor('fryer' + i, b, 32); });
+      stationBase(DRINKM, 34, 0x7fb6d9, 'ドリンク 🖲️');
+      stationFxFor('drink', DRINKM, 40);
+      stationBase(ASSEMBLY, 26, 0xfdfdf8, '組み立て台 🍽️');
+      stationFxFor('assembly', ASSEMBLY, 32);
+      stationBase(TRASH, 28, 0x7a7f87, 'ゴミ箱 🗑️', '#ffffff');
 
       /* カウンター */
-      box(COUNTER.x, COUNTER.y, COUNTER.w, COUNTER.h, 6, '#a9713f');
-      box(COUNTER.x-5, COUNTER.y, COUNTER.w+10, 16, 6, '#8a5a3b');
-      txtPlain('受', COUNTER.x+COUNTER.w/2, COUNTER.y+34, 13, '#ffe9bd');
-      txtPlain('渡', COUNTER.x+COUNTER.w/2, COUNTER.y+52, 13, '#ffe9bd');
+      var cp = toWorld(COUNTER.x + COUNTER.w/2, COUNTER.y + COUNTER.h/2);
+      box3(COUNTER.w, 44, COUNTER.h, 0xa9713f, cp.x, 22, cp.z);
+      box3(COUNTER.w + 12, 7, COUNTER.h + 8, 0x8a5a3b, cp.x, 47, cp.z);
       SLOTS.forEach(function(sl, i){
-        box(sl.x-23, sl.y-23, 46, 46, 8, '#d9b380', 2);
-        if (v.slots[i]) drawItemIcon(v.slots[i], sl.x, sl.y, 30);
+        var sp2 = toWorld(sl.x, sl.y);
+        box3(46, 5, 46, 0xd9b380, sp2.x, 52, sp2.z);
+        stationFxFor('slot' + i, { x: sl.x - 23, y: sl.y - 23, w: 46, h: 46 }, 56);
       });
-      txtPlain('▼ 通り抜け口 ▼', 429, 586, 13, 'rgba(51,36,26,.55)');
-
-      /* レジ＆入口 */
-      box(REGISTER.x, REGISTER.y, REGISTER.w, REGISTER.h, 8, '#4a3226');
-      txtPlain('💰レジ', REGISTER.x+REGISTER.w/2, REGISTER.y+18, 14, '#ffd9a0');
-      txtPlain('¥'+v.sales.toLocaleString(), REGISTER.x+REGISTER.w/2, REGISTER.y+40, 13, '#fff');
-      box(DOOR.x-58, DOOR.y-8, 116, 34, 6, '#8a5a3b');
-      txtPlain('🚪 入口', DOOR.x, DOOR.y+9, 14, '#ffe9bd');
-
-      /* テーブル＆お客さん */
-      TABLES.forEach(function(t, ti){
-        /* 椅子 */
-        box(t.cx-14, t.cy+t.h/2+6, 28, 16, 5, '#8a5a3b', 2);
-        box(t.cx-52, t.cy-12, 16, 24, 5, '#8a5a3b', 2);
-        box(t.cx+36, t.cy-12, 16, 24, 5, '#8a5a3b', 2);
-        /* 机 */
-        box(t.cx-t.w/2, t.cy-t.h/2, t.w, t.h, 10, '#b57e4e');
-        box(t.cx-t.w/2+8, t.cy-t.h/2+8, t.w-16, t.h-16, 8, '#c98f57', 2);
-        txtPlain((ti+1)+'番', t.cx, t.cy, 13, 'rgba(255,246,227,.85)');
+      /* レジ */
+      var rg = toWorld(REGISTER.x + REGISTER.w/2, REGISTER.y + REGISTER.h/2);
+      box3(REGISTER.w, 36, REGISTER.h, 0x4a3226, rg.x, 18, rg.z);
+      var rgLab = makeLabelSprite('💰 レジ', '#ffd9a0', 'rgba(46,32,25,.92)');
+      rgLab.position.set(rg.x, 74, rg.z); scene.add(rgLab);
+      /* 入口 */
+      var dr = toWorld(DOOR.x, DOOR.y);
+      box3(116, 6, 30, 0x8a5a3b, dr.x, 3, dr.z).castShadow = false;
+      /* テーブル */
+      TABLES.forEach(function(t){
+        var tp = toWorld(t.cx, t.cy);
+        box3(t.w, 26, t.h, 0xb57e4e, tp.x, 13, tp.z);
+        box3(t.w - 16, 5, t.h - 16, 0xc98f57, tp.x, 28, tp.z);
+        box3(28, 16, 16, 0x8a5a3b, tp.x, 8, tp.z + t.h/2 + 14);
+        box3(16, 16, 24, 0x8a5a3b, tp.x - t.w/2 - 14, 8, tp.z);
+        box3(16, 16, 24, 0x8a5a3b, tp.x + t.w/2 + 14, 8, tp.z);
       });
-      v.customers.forEach(function(c){ drawCustomer(c); });
-      v.players.forEach(function(p, i){ drawPlayer(p, i); });
+      /* プレイヤー */
+      playerObjs = [buildCharacter(0xf4f1ea, 'chef'), buildCharacter(0x3f6fb5, 'hall')];
+      threeOK = true;
+      resizeThree();
     }
-
-    function drawCustomer(c){
-      var t = TABLES[c.table];
-      var bounce = (c.state==='entering'||c.state==='leaving') ? Math.abs(Math.sin(performance.now()/110 + c.x*.05))*3 : 0;
-      var y = c.y - bounce;
-      /* 体 */
-      ctx.beginPath(); ctx.arc(c.x, y, 16, 0, 7);
-      ctx.fillStyle = c.col; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-      /* 顔 */
-      ctx.fillStyle = INK;
-      ctx.beginPath(); ctx.arc(c.x-5, y-2, 2.2, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.arc(c.x+5, y-2, 2.2, 0, 7); ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.beginPath();
-      if (c.state === 'leaving' && c.pat <= 0){ ctx.arc(c.x, y+8, 5, 3.4, 6.0); }
-      else if (c.state === 'waiting-payment'){ ctx.arc(c.x, y+3, 6, .3, 2.8); }
-      else { ctx.arc(c.x, y+3, 5, .3, 2.8); }
-      ctx.stroke();
-
-      if (c.state === 'entering' || c.state === 'leaving') return;
-      /* 注文バブル */
-      var bx = c.x, by = y - 52;
-      var angry = c.pat <= 0;
-      box(bx-26, by-20, 52, 40, 10, angry ? '#ffd7d2' : '#fffdf6', 3);
-      ctx.beginPath(); ctx.moveTo(bx-6, by+19); ctx.lineTo(bx+6, by+19); ctx.lineTo(bx, by+28); ctx.closePath();
-      ctx.fillStyle = angry ? '#ffd7d2' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
-      if (c.state === 'eating'){
-        txtPlain('😋', bx, by, 22, INK);
-      } else if (c.state === 'waiting-payment'){
-        txtPlain('🧾💰', bx, by, 17, INK);
-      } else if (c.state === 'waiting-order'){
-        ctx.font = '24px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText(DISHES[c.dish].icon, bx, by-3);
-        txtPlain('注文まだ', bx, by+13, 9.5, '#b93327');
-      } else {
-        ctx.font = '24px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText(DISHES[c.dish].icon, bx, by);
-      }
-      /* 辛抱バー */
-      if (c.state !== 'eating'){
-        var ratio = Math.max(0, c.pat);
-        progressBar(bx, by-30, 52, ratio, ratio > .5 ? '#43c465' : (ratio > .25 ? '#f2b33d' : '#e2483a'));
-      }
-      void t;
+    function resizeThree(){
+      if (!renderer) return;
+      var wrap = $('stage3d');
+      var wpx = wrap.clientWidth || 640;
+      var hpx = Math.round(wpx * 640 / 960);
+      renderer.setSize(wpx, hpx, false);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = 'auto';
+      var aspect = wpx / hpx;
+      var viewH = 800;
+      camera.left = -viewH * aspect / 2; camera.right = viewH * aspect / 2;
+      camera.top = viewH / 2; camera.bottom = -viewH / 2;
+      camera.updateProjectionMatrix();
     }
-
-    function drawPlayer(p, idx){
-      var bounce = Math.abs(Math.sin(p.walk||0)) * 3;
-      var y = p.y - bounce;
-      var isMe = (mode !== 'guest' && idx === 0) || (mode === 'guest' && idx === 1);
-      /* 影 */
-      ctx.fillStyle = 'rgba(51,36,26,.25)';
-      ctx.beginPath(); ctx.ellipse(p.x, p.y+15, 15, 5, 0, 0, 7); ctx.fill();
-      /* 体 */
-      var bodyCol = p.role === 'kitchen' ? '#f4f1ea' : (p.role === 'hall' ? '#3f6fb5' : '#43aa6d');
-      ctx.beginPath(); ctx.arc(p.x, y, 17, 0, 7);
-      ctx.fillStyle = bodyCol; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
-      /* 顔 */
-      ctx.fillStyle = INK;
-      ctx.beginPath(); ctx.arc(p.x-5.5, y-1, 2.3, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.arc(p.x+5.5, y-1, 2.3, 0, 7); ctx.fill();
-      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, y+4, 5, .3, 2.8); ctx.stroke();
-      /* 帽子/髪 */
-      if (p.role === 'kitchen'){
-        box(p.x-13, y-24+bounce*0, 26, 12, 5, '#fff');
-        box(p.x-9, y-31, 18, 9, 4, '#fff');
-      } else if (p.role === 'hall'){
-        ctx.fillStyle = '#33241a';
-        ctx.beginPath(); ctx.arc(p.x, y-9, 12, Math.PI, 0); ctx.fill();
-        ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
-      } else {
-        box(p.x-13, y-22, 26, 9, 4, '#e2483a');
-      }
-      /* 名前 */
-      txtPlain((isMe?'▶ ':'') + (p.role==='kitchen'?'キッチン':p.role==='hall'?'ホール':'あなた'), p.x, y+30, 11.5, isMe ? '#b93327' : INK);
-      /* 持っているもの */
-      if (p.hold){
-        var hx = p.x + p.dir*20, hy = y - 6;
-        box(hx-15, hy-15, 30, 30, 8, '#fffdf6', 2.5);
-        if (p.hold.kind === 'ticket') txtPlain('📋', hx, hy, 17, INK);
-        else drawItemIcon(p.hold.kind, hx, hy, 20);
-      }
-    }
+    window.addEventListener('resize', resizeThree);
 
     function render(dt){
       var v = (mode === 'guest') ? view : (S ? snapshot() : null);
       if (!v) return;
-      /* ゲストは表示位置をなめらかに補間 */
       if (mode === 'guest' && view && view.disp){
         var d = view.disp, k = 1 - Math.exp(-dt*14);
         ['players','customers'].forEach(function(key){
@@ -979,12 +1401,10 @@
           });
           d[key].length = v[key].length;
         });
-        ['slots','orders','boards','stoves','labels'].forEach(function(key){ d[key] = v[key]; });
+        ['slots','orders','ordersDetail','boards','grills','fryers','drink','assembly','labels','difficulty'].forEach(function(key){ d[key] = v[key]; });
         d.sales = v.sales; d.timeLeft = v.timeLeft; d.served = v.served;
         v = d;
       }
-      ctx.clearRect(0, 0, W, H);
-      drawStore(v);
       /* HUD */
       var tl = Math.max(0, v.timeLeft);
       var timeEl = $('hudTime');
@@ -992,7 +1412,79 @@
       timeEl.style.color = tl <= 30 ? '#e2483a' : '';
       $('hudSales').textContent = '¥' + v.sales.toLocaleString();
       $('hudServed').textContent = v.served;
+      renderOrderPanel(v);
       updatePrompt(v);
+      if (!threeOK || !renderer) return;
+
+      /* 設備の状態表示 */
+      BOXES.forEach(function(b){ setStationFx('box_' + b.item, null, null); });
+      v.boards.forEach(function(b, i){
+        if (!b.item) setStationFx('board' + i, null, null);
+        else if (!b.done) setStationFx('board' + i, ITEM_ICON[b.item], b.prog, 0x2a9d8f);
+        else setStationFx('board' + i, ITEM_ICON[CUTTABLE[b.item] || b.item], null);
+      });
+      v.grills.forEach(function(sv, i){
+        if (!sv.item) setStationFx('grill' + i, null, null);
+        else if (sv.stage === 'cooking') setStationFx('grill' + i, ITEM_ICON[sv.item], sv.prog, 0xe2483a);
+        else if (sv.stage === 'cooked') setStationFx('grill' + i, ITEM_ICON[GRILLABLE[sv.item] || sv.item], Math.max(0, sv.burnT/7), sv.burnT < 3 ? 0xe2483a : 0xf2b33d);
+        else setStationFx('grill' + i, '⬛', null);
+      });
+      v.fryers.forEach(function(sv, i){
+        if (!sv.item) setStationFx('fryer' + i, null, null);
+        else if (sv.stage === 'cooking') setStationFx('fryer' + i, ITEM_ICON[sv.item], sv.prog, 0xe2483a);
+        else if (sv.stage === 'cooked') setStationFx('fryer' + i, ITEM_ICON[FRYABLE[sv.item] || sv.item], Math.max(0, sv.burnT/7), sv.burnT < 3 ? 0xe2483a : 0xf2b33d);
+        else setStationFx('fryer' + i, '⬛', null);
+      });
+      if (v.drink.state === 'filling'){
+        var fk = v.difficulty === 'hard' ? FLAVORS[v.drink.flavorIdx % FLAVORS.length].key : 'drink';
+        setStationFx('drink', ITEM_ICON['dish_' + fk], v.drink.prog, 0x2a9d8f);
+      } else if (v.drink.state === 'done') setStationFx('drink', ITEM_ICON[v.drink.dish], null);
+      else setStationFx('drink', null, null);
+      if (v.assembly.dish) setStationFx('assembly', ITEM_ICON[v.assembly.dish], null);
+      else if (v.assembly.items.length) setStationFx('assembly', ITEM_ICON[v.assembly.items[v.assembly.items.length-1]], null);
+      else setStationFx('assembly', null, null);
+      v.slots.forEach(function(s, i){ setStationFx('slot' + i, s ? ITEM_ICON[s] : null, null); });
+
+      /* プレイヤー */
+      v.players.forEach(function(p, i){
+        var g = playerObjs[i]; if (!g) return;
+        g.visible = true;
+        var wp = toWorld(p.x, p.y);
+        var bounce = Math.abs(Math.sin(p.walk || 0)) * 3;
+        g.position.set(wp.x, bounce, wp.z);
+        g.rotation.y = p.dir > 0 ? 0.38 : -0.38;
+        var isMe = (mode !== 'guest' && i === 0) || (mode === 'guest' && i === 1);
+        var nm = (isMe ? '▶ ' : '') + (p.role === 'kitchen' ? 'キッチン' : p.role === 'hall' ? 'ホール' : 'あなた');
+        if (g.userData.nameKey !== nm){
+          g.userData.nameKey = nm;
+          g.userData.name.userData.redraw(nm);
+        }
+        var held = g.userData.held;
+        if (p.hold){
+          held.visible = true;
+          var icon = p.hold.kind === 'ticket' ? '📋' : ITEM_ICON[p.hold.kind];
+          var tex = emojiTexture(icon || '❓');
+          if (held.material.map !== tex){ held.material.map = tex; held.material.needsUpdate = true; }
+        } else held.visible = false;
+      });
+      for (var pi = v.players.length; pi < playerObjs.length; pi++) playerObjs[pi].visible = false;
+
+      /* お客さん */
+      var seen = {};
+      v.customers.forEach(function(c){
+        seen[c.id] = true;
+        var o = custObjs[c.id];
+        if (!o){ o = buildCustomerObj(c); custObjs[c.id] = o; }
+        var wp = toWorld(c.x, c.y);
+        var bounce2 = (c.state === 'entering' || c.state === 'leaving') ? Math.abs(Math.sin(performance.now()/110 + c.x * .05)) * 3 : 0;
+        o.g.position.set(wp.x, bounce2, wp.z);
+        drawBubble(o, c);
+      });
+      Object.keys(custObjs).forEach(function(id){
+        if (!seen[id]){ scene.remove(custObjs[id].g); delete custObjs[id]; }
+      });
+
+      renderer.render(scene, camera);
     }
 
     /* 状況で変わるアクション表示 */
@@ -1008,9 +1500,9 @@
       var actBtn = $('actBtn');
       if (label){
         txtEl.textContent = label;
-        actBtn.innerHTML = label.replace(/^[^\s]+\s/, '') + '<small>ACTION</small>';
+        actBtn.innerHTML = esc(label.replace(/^[^\s]+\s/, '')) + '<small>ACTION</small>';
       } else {
-        txtEl.textContent = 'お客さんの注文を見て動こう！';
+        txtEl.textContent = 'お客さんの注文を見て動こう！迷ったら右のレシピ＆チェックリスト';
         actBtn.innerHTML = 'アクション<small>ACTION</small>';
       }
     }
@@ -1127,12 +1619,12 @@
     }
     function sendStart(){
       startSeq++; startAcked = false;
-      send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, v:VER });
-      clog('開始信号を送信（seq '+startSeq+'）… ack待ち');
+      send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, diff:difficultyChoice, v:VER });
+      clog('開始信号を送信（seq '+startSeq+'／'+difficultyChoice+'）… ack待ち');
       if (startResendTimer) clearInterval(startResendTimer);
       startResendTimer = setInterval(function(){
         if (startAcked){ clearInterval(startResendTimer); startResendTimer = null; return; }
-        send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, v:VER });
+        send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, diff:difficultyChoice, v:VER });
         clog('開始信号を再送（seq '+startSeq+'）');
       }, 3000);
     }
@@ -1172,7 +1664,7 @@
           connOpen = true;
           clog('ゲストが接続！');
           send({ t:'hello', v:VER });
-          $('hostStatus').textContent = '接続OK！役割を確認して開始しよう';
+          $('hostStatus').textContent = '接続OK！役割とモードを確認して開始しよう';
           $('hostDot').className = 'dot ok';
           $('startBtn').disabled = false;
           watchIce(c, 'host');
@@ -1255,12 +1747,14 @@
         if (d.seq !== guestStartedSeq){
           guestStartedSeq = d.seq;
           hostRoleChoice = d.hostRole;
+          curDifficulty = d.diff || 'normal';
           myRole = (d.hostRole === 'kitchen') ? 'hall' : 'kitchen';
-          clog('ゲーム開始！わたしは'+(myRole==='kitchen'?'キッチン':'ホール')+'担当');
+          clog('ゲーム開始！わたしは'+(myRole==='kitchen'?'キッチン':'ホール')+'担当／'+(curDifficulty==='hard'?'ハード':'ノーマル'));
           view = null;
           running = true;
           showScreen('gameScr');
           updateRoleHud();
+          renderRecipePanel();
           showToast('🔔 開店！');
           send({ t:'resendPlease' });
         }
@@ -1323,9 +1817,21 @@
       hostRoleChoice = 'hall';
       $('roleHall').classList.add('sel'); $('roleKitchen').classList.remove('sel');
     });
+    $('diffNormal').addEventListener('click', function(){
+      difficultyChoice = 'normal';
+      $('diffNormal').classList.add('sel'); $('diffHard').classList.remove('sel');
+    });
+    $('diffHard').addEventListener('click', function(){
+      difficultyChoice = 'hard';
+      $('diffHard').classList.add('sel'); $('diffNormal').classList.remove('sel');
+    });
     $('codeInput').addEventListener('input', function(){
       this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     });
+
+    renderMenuRecipes();
+    renderRecipePanel();
+    initThree();
 </script>
   </body>
 </html>
