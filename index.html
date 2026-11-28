@@ -253,7 +253,7 @@
 
     <!-- ===== メニュー ===== -->
     <section id="menuScr" class="screen on">
-      <div class="ver-banner">バージョン 6</div>
+      <div class="ver-banner">バージョン 7</div>
       <h1 class="title">PANIC<br />KITCHEN</h1>
       <p class="subtitle">パニックキッチン 〜 ファストフード編！注文とって、作って、運んで、会計！ 〜</p>
 
@@ -306,7 +306,15 @@
 
       <div class="card">
         <h2>👥 2人でオンライン</h2>
-        <p>キッチン担当とホール担当に分かれて協力！部屋を作る人が役割とモードを選ぶよ。</p>
+        <p>部屋を作る人が<b>役割モード</b>と難易度を選ぶよ。キッチン2人／ホール2人では、空いた側を<b>BOT店員</b>が自動で回してくれる！</p>
+        <p style="font-weight:800;margin:10px 0 2px">🎭 役割モード（ホストが選ぶ）</p>
+        <div class="role-btns" id="roleModeBtns">
+          <button id="rmSplit" class="sel">🤝 分担</button>
+          <button id="rmKitchen2">🍳 キッチン2人</button>
+          <button id="rmHall2">🛎️ ホール2人</button>
+        </div>
+        <p class="howto" id="roleModeDesc" style="margin-top:2px">🤝 分担：1人がキッチン、もう1人がホール（従来モード）。下のボタンで自分の役割を選んでね。</p>
+        <p style="font-weight:800;margin:10px 0 2px">🤝 分担モードのときの自分の役割</p>
         <div class="role-btns" id="roleBtns">
           <button id="roleKitchen" class="sel">🍳 わたしはキッチン担当</button>
           <button id="roleHall">🛎️ わたしはホール担当</button>
@@ -325,7 +333,7 @@
         <p class="status"><span class="dot" id="guestDot"></span><span id="guestStatus">まだ入ってないよ</span></p>
         <div class="log" id="commLog">通信ログ：ここに接続の様子が出るよ</div>
       </div>
-      <p class="ver-mini">PANIC KITCHEN バージョン 6</p>
+      <p class="ver-mini">PANIC KITCHEN バージョン 7</p>
     </section>
 
     <!-- ===== ゲーム ===== -->
@@ -385,18 +393,21 @@
     <script>
     'use strict';
     /* =========================================================
-       PANIC KITCHEN バージョン6
+       PANIC KITCHEN バージョン7
        上から見下ろす2D（Canvas）／広いマップ＋カメラスクロール
        v5：キッチン内装を現実のファストフード厨房に寄せた
        （白タイル床・ステンレス調理台・設備の描き分け・動線配置）
        v6：キッチンを大幅に拡張（設備の間隔と通路を拡大）＋
        物置きカウンター6マス追加（置いた品は途中状態のまま保持され、
        後で取って工程の続きから再開できる）＋パス（受け渡し口）を6マスに拡張
+       v7：オンラインに役割モード追加（分担／キッチン2人／ホール2人）。
+       キッチン2人ではホール業務をBOT店員が、ホール2人では調理を
+       BOTコックが自動で回す（ホスト権威で同期）
        レシピはボタンで開くオーバーレイ表示／アバター着せ替え対応
        ソロ＝ローカル完結 / オンライン＝ホスト権威型 PeerJS
        ========================================================= */
-    var VER = '6';
-    var PEER_PREFIX = 'pk-v6-';
+    var VER = '7';
+    var PEER_PREFIX = 'pk-v7-';
 
     /* ---------- 料理定義 ---------- */
     /* recipe: 組み立て台で合わせる材料（null=組み立て不要） */
@@ -548,6 +559,8 @@
     var mode = 'solo';           /* solo | host | guest */
     var myRole = 'both';         /* kitchen | hall | both */
     var hostRoleChoice = 'kitchen';
+    var roleModeChoice = 'split';   /* split | kitchen2 | hall2（ホストが選ぶ役割モード） */
+    var curRoleMode = 'split';      /* 進行中の役割モード */
     var difficultyChoice = 'normal';  /* メニューで選んだ難易度 */
     var curDifficulty = 'normal';     /* 進行中の難易度 */
     var S = null;                /* ホスト/ソロの権威状態 */
@@ -588,6 +601,7 @@
     function newState(diff){
       return {
         phase:'playing', timeLeft:GAME_TIME, elapsed:0, difficulty:diff,
+        roleMode:'split', bot:null, cookQueue:[],
         sales:0, tips:0, served:0, angry:0, ordersTaken:0,
         players:[
           { x:600, y:980, vx:0, vy:0, dir:1, hold:null, role:'kitchen', name:'キッチン', walk:0 },
@@ -665,6 +679,8 @@
         customers:S.customers.map(function(c){ return { id:c.id, x:Math.round(c.x), y:Math.round(c.y), state:c.state, dish:c.dish, pat:c.maxPat>0? +(c.pat/c.maxPat).toFixed(2):0, col:c.col, table:c.table }; }),
         orders:S.orders.slice(),
         ordersDetail:ordersDetail(),
+        roleMode:S.roleMode || 'split',
+        bot: S.bot ? { x:Math.round(S.bot.x), y:Math.round(S.bot.y), dir:S.bot.dir, hold:S.bot.hold, role:S.bot.role, walk:S.bot.walk, kind:S.bot.kind, name:S.bot.name } : null,
         slots:S.slots.slice(),
         storage:S.storage.map(function(s){ return s ? s.kind : null; }),
         boards:S.boards.map(function(b){ return { item:b.item, prog:+b.prog.toFixed(2), done:b.done }; }),
@@ -954,7 +970,7 @@
           add(sl.x, sl.y, 74, '📋 注文票を置く（伝える）', function(){
             var key = DISHES_keyOfTicket(p.hold);
             p.hold = null;
-            if (key){ S.orders.push(key); toast('📣 キッチンに注文が伝わった！'); }
+            if (key){ S.orders.push(key); if (S.roleMode === 'hall2') S.cookQueue.push(key); toast('📣 キッチンに注文が伝わった！'); }
             else toast('💦 そのお客さんはもういない…');
             beep(760,.07);
           });
@@ -1107,7 +1123,23 @@
       if (mode === 'solo'){
         S.players = [ { x:560, y:980, vx:0, vy:0, dir:1, hold:null, role:'both', name:'あなた', walk:0 } ];
         myRole = 'both';
+        curRoleMode = 'split';
+      } else if (roleModeChoice === 'kitchen2'){
+        /* 2人ともキッチン。ホールはBOT店員が回す */
+        curRoleMode = 'kitchen2'; S.roleMode = 'kitchen2';
+        S.players[0].role = 'kitchen'; S.players[0].name = 'キッチン'; S.players[0].x = 600; S.players[0].y = 980;
+        S.players[1].role = 'kitchen'; S.players[1].name = 'キッチン'; S.players[1].x = 420; S.players[1].y = 860;
+        myRole = 'kitchen';
+        S.bot = { x:1150, y:620, vx:0, vy:0, dir:-1, hold:null, role:'hall', name:'BOT店員', walk:0, kind:'hall', actCd:0 };
+      } else if (roleModeChoice === 'hall2'){
+        /* 2人ともホール。調理はBOTコックが回す */
+        curRoleMode = 'hall2'; S.roleMode = 'hall2';
+        S.players[0].role = 'hall'; S.players[0].name = 'ホール'; S.players[0].x = 1250; S.players[0].y = 980;
+        S.players[1].role = 'hall'; S.players[1].name = 'ホール'; S.players[1].x = 1430; S.players[1].y = 860;
+        myRole = 'hall';
+        S.bot = { x:450, y:620, vx:0, vy:0, dir:1, hold:null, role:'kitchen', name:'BOTコック', walk:0, kind:'cook', actCd:0, jobs:[] };
       } else {
+        curRoleMode = 'split'; S.roleMode = 'split';
         S.players[0].role = hostRoleChoice;
         S.players[0].name = hostRoleChoice === 'kitchen' ? 'キッチン' : 'ホール';
         S.players[1].role = hostRoleChoice === 'kitchen' ? 'hall' : 'kitchen';
@@ -1148,7 +1180,11 @@
       showScreen('resultScr');
     }
     function updateRoleHud(){
-      var label = mode==='solo' ? '👤 ひとり全役' : (myRole==='kitchen' ? '🍳 キッチン担当' : '🛎️ ホール担当');
+      var label;
+      if (mode === 'solo') label = '👤 ひとり全役';
+      else if (curRoleMode === 'kitchen2') label = '🍳 キッチン2人＋BOTホール';
+      else if (curRoleMode === 'hall2') label = '🛎️ ホール2人＋BOTキッチン';
+      else label = (myRole === 'kitchen' ? '🍳 キッチン担当' : '🛎️ ホール担当');
       $('hudRole').textContent = label;
       $('hudDiff').textContent = curDifficulty === 'hard' ? '🔥 ハード' : '😊 ノーマル';
       $('netStat').textContent = mode==='solo' ? 'ソロ' : (mode==='host' ? 'ホスト' : 'ゲスト');
@@ -1164,12 +1200,144 @@
         movePlayer(g, S.guestIn.dx, S.guestIn.dy, dt);
         if (S.guestIn.act){ var a1 = findAction(g); if (a1) a1.run(); S.guestIn.act = false; }
       }
+      if (S.bot) botStep(dt);
       updateCustomers(dt);
       updateStations(dt);
       S.elapsed += dt;
       S.timeLeft = GAME_TIME - S.elapsed;
       if (S.msgT > 0) S.msgT -= dt;
       if (S.timeLeft <= 0) endGame();
+    }
+
+    /* =========================================================
+       BOT店員（v7）
+       kind:'hall' … キッチン2人モードでホール業務（注文取り→
+       注文票をカウンターへ→完成品を提供→会計）を自動で回す。
+       プレイヤーと同じ findAction／movePlayer を使うので、
+       動きも速さも人間と同等。
+       kind:'cook' … ホール2人モードで調理を自動で回す。注文票が
+       伝わると cookQueue に入り、BOTコックが設備を回りながら
+       同時に最大2品まで調理し、完成品をパスに置く。
+       ========================================================= */
+    /* BOTの移動：直進で障害物に引っかかったら横に避けて回り込む */
+    function botMoveTo(b, x, y, dt, th){
+      var dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy);
+      if (d <= th){ b.stuckT = 0; return true; }
+      if (b._px === undefined){ b._px = b.x; b._py = b.y; }
+      var moved = Math.hypot(b.x - b._px, b.y - b._py);
+      b._px = b.x; b._py = b.y;
+      if (b.avoidT && b.avoidT > 0){
+        b.avoidT -= dt;
+        movePlayer(b, b.avoidX, b.avoidY, dt);
+        return false;
+      }
+      if (moved < 1.2) b.stuckT = (b.stuckT || 0) + dt;
+      else b.stuckT = Math.max(0, (b.stuckT || 0) - dt * 2);
+      if (b.stuckT > 0.3){
+        b.stuckT = 0;
+        var px = -dy / d, py = dx / d;
+        if (py < 0){ px = -px; py = -py; }        /* まず下方向へ避ける */
+        if (b.avoidFlip){ px = -px; py = -py; }   /* ダメなら反対側 */
+        b.avoidFlip = !b.avoidFlip;
+        b.avoidX = px; b.avoidY = py; b.avoidT = 0.55;
+        movePlayer(b, px, py, dt);
+        return false;
+      }
+      movePlayer(b, dx, dy, dt);
+      return false;
+    }
+    function botStep(dt){
+      var b = S.bot; if (!b) return;
+      b.actCd = Math.max(0, (b.actCd || 0) - dt);
+      if (b.kind === 'hall') botHallStep(b, dt);
+      else if (b.kind === 'cook') botCookStep(b, dt);
+    }
+    function tableStand(t){ return { x:t.cx, y:t.cy + 80 }; }
+    function botHallStep(b, dt){
+      var target = { x:1010, y:620 };   /* 待機位置：カウンター前のホール中央 */
+      var i, sl;
+      if (b.hold && b.hold.kind === 'ticket'){
+        for (i = 0; i < SLOTS.length; i++) if (!S.slots[i]){ sl = SLOTS[i]; target = { x:sl.x + 58, y:sl.y }; break; }
+      } else if (b.hold && dishOfItem(b.hold.kind)){
+        var dk = dishOfItem(b.hold.kind), cust = null;
+        S.customers.forEach(function(c){ if (!cust && c.state === 'ordered' && c.dish === dk) cust = c; });
+        if (cust) target = tableStand(TABLES[cust.table]);
+        else for (i = 0; i < SLOTS.length; i++) if (!S.slots[i]){ sl = SLOTS[i]; target = { x:sl.x + 58, y:sl.y }; break; }
+      } else if (!b.hold){
+        var pay = null, ord = null;
+        S.customers.forEach(function(c){
+          if (!pay && c.state === 'waiting-payment') pay = c;
+          if (!ord && c.state === 'waiting-order') ord = c;
+        });
+        var slotPick = null;
+        for (i = 0; i < SLOTS.length; i++){
+          var sk = S.slots[i]; if (!sk) continue;
+          var sdk = dishOfItem(sk); if (!sdk) continue;
+          var want = S.customers.some(function(c){ return c.state === 'ordered' && c.dish === sdk; });
+          if (want){ slotPick = SLOTS[i]; break; }
+        }
+        if (pay) target = tableStand(TABLES[pay.table]);
+        else if (slotPick) target = { x:slotPick.x + 58, y:slotPick.y };
+        else if (ord) target = tableStand(TABLES[ord.table]);
+      }
+      if (botMoveTo(b, target.x, target.y, dt, 24) && b.actCd <= 0){
+        var a = findAction(b);
+        if (a){ a.run(); b.actCd = 0.35; }
+      }
+    }
+    function cookWaypoints(dk){
+      function C(r){ return { x:r.x + r.w/2, y:r.y + r.h/2 }; }
+      var A = C(ASSEMBLY);
+      switch(dk){
+        case 'burger': case 'double': return [ C(BOXES[1]), C(GRILLS[0]), A ];
+        case 'nugget': case 'bignugget': return [ C(BOXES[2]), C(BOARDS[0]), C(FRYERS[0]), A ];
+        case 'potato': case 'potatoS': case 'potatoM': return [ C(BOXES[3]), C(BOARDS[1]), C(FRYERS[1]), A ];
+        case 'sauce': return [ C(BOXES[5]) ];
+        default: return [ C(BOXES[4]), C(DRINKM) ];   /* ドリンク系 */
+      }
+    }
+    function cookTime(dk){
+      if (dk === 'sauce') return 3.5;
+      if (dk.indexOf('drink') === 0) return 6.5;
+      return 4 + 2.6 * cookWaypoints(dk).length;   /* 人間の調理時間と同程度 */
+    }
+    function botCookStep(b, dt){
+      if (!b.jobs) b.jobs = [];
+      while (b.jobs.length < 2 && S.cookQueue.length){
+        var dk0 = S.cookQueue.shift();
+        b.jobs.push({ dish:dk0, t:0, total:cookTime(dk0) });
+      }
+      b.jobs.forEach(function(j){ j.t += dt; });
+      if (b.hold){
+        var si = -1;
+        for (var i = 0; i < SLOTS.length; i++) if (!S.slots[i]){ si = i; break; }
+        if (si >= 0){
+          var sl = SLOTS[si];
+          if (botMoveTo(b, sl.x - 58, sl.y, dt, 24)){
+            S.slots[si] = b.hold.kind; b.hold = null; beep(700,.06);
+          }
+        } else {
+          botMoveTo(b, 700, 620, dt, 24);   /* パスが満杯なら近くで待つ */
+        }
+        return;
+      }
+      for (var j2 = 0; j2 < b.jobs.length; j2++){
+        if (b.jobs[j2].t >= b.jobs[j2].total){
+          var doneDish = b.jobs[j2].dish;
+          b.jobs.splice(j2, 1);
+          b.hold = { kind:'dish_' + doneDish };
+          toast('🤖 BOTコックが'+DISHES[doneDish].name+'を作った！');
+          return;
+        }
+      }
+      if (b.jobs.length){
+        var job = b.jobs[0];
+        var wps = cookWaypoints(job.dish);
+        var idx = Math.min(wps.length - 1, Math.floor(job.t / job.total * wps.length));
+        botMoveTo(b, wps[idx].x, wps[idx].y, dt, 85);
+      } else {
+        botMoveTo(b, ASSEMBLY.x + ASSEMBLY.w/2, ASSEMBLY.y + ASSEMBLY.h + 60, dt, 24);
+      }
     }
 
     /* =========================================================
@@ -1572,7 +1740,7 @@
       }
     }
     var ACC_EMOJI = { chef:'🧑‍🍳', cap:'🧢', ribbon:'🎀', cat:'🐱', crown:'👑', star:'⭐', none:'' };
-    function drawPlayer(p, look, isMe){
+    function drawPlayer(p, look, isMe, nameText){
       var bounce = Math.abs(Math.sin(p.walk || 0)) * 3;
       var y = p.y - bounce;
       ctx.fillStyle = 'rgba(51,36,26,.3)';
@@ -1593,7 +1761,7 @@
         var icon = p.hold.kind === 'ticket' ? '📋' : (ITEM_ICON[p.hold.kind] || '❓');
         ctx.fillText(icon, p.x + p.dir * 26, y - 8);
       }
-      var nm = (isMe ? '▶ ' : '') + (p.role === 'kitchen' ? 'キッチン' : p.role === 'hall' ? 'ホール' : 'あなた');
+      var nm = (isMe ? '▶ ' : '') + (nameText || (p.role === 'kitchen' ? 'キッチン' : p.role === 'hall' ? 'ホール' : 'あなた'));
       ctx.font = '800 12.5px "M PLUS Rounded 1c", sans-serif';
       var tw = ctx.measureText(nm).width + 14;
       ctx.fillStyle = 'rgba(255,253,246,.92)';
@@ -1620,7 +1788,17 @@
           });
           d[key].length = v[key].length;
         });
-        ['slots','storage','orders','ordersDetail','boards','grills','fryers','drink','assembly','labels','difficulty','looks'].forEach(function(key){ d[key] = v[key]; });
+        if (v.bot){
+          if (!d.bot) d.bot = JSON.parse(JSON.stringify(v.bot));
+          else {
+            d.bot.x += (v.bot.x - d.bot.x) * k;
+            d.bot.y += (v.bot.y - d.bot.y) * k;
+            var bkx = d.bot.x, bky = d.bot.y;
+            Object.keys(v.bot).forEach(function(kk){ d.bot[kk] = v.bot[kk]; });
+            d.bot.x = bkx; d.bot.y = bky;
+          }
+        } else d.bot = null;
+        ['slots','storage','orders','ordersDetail','boards','grills','fryers','drink','assembly','labels','difficulty','looks','roleMode'].forEach(function(key){ d[key] = v[key]; });
         d.sales = v.sales; d.timeLeft = v.timeLeft; d.served = v.served;
         v = d;
       }
@@ -1769,6 +1947,10 @@
         var isMe = (mode !== 'guest' && i === 0) || (mode === 'guest' && i === 1);
         drawPlayer(p, look, isMe);
       });
+      /* BOT店員／BOTコック（固定の店員ルック：ティールの制服） */
+      if (v.bot){
+        drawPlayer(v.bot, v.bot.kind === 'cook' ? { col:'#2a9d8f', acc:'chef' } : { col:'#2a9d8f', acc:'cap' }, false, '🤖 ' + (v.bot.name || 'BOT'));
+      }
       ctx.restore();
       /* ミニマップ代わり：画面外の相方・お客さんの方向チップ */
       if (me){
@@ -1922,12 +2104,12 @@
     }
     function sendStart(){
       startSeq++; startAcked = false;
-      send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, diff:difficultyChoice, v:VER, hostLook:myLook });
-      clog('開始信号を送信（seq '+startSeq+'／'+difficultyChoice+'）… ack待ち');
+      send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, roleMode:roleModeChoice, diff:difficultyChoice, v:VER, hostLook:myLook });
+      clog('開始信号を送信（seq '+startSeq+'／'+difficultyChoice+'／'+roleModeChoice+'）… ack待ち');
       if (startResendTimer) clearInterval(startResendTimer);
       startResendTimer = setInterval(function(){
         if (startAcked){ clearInterval(startResendTimer); startResendTimer = null; return; }
-        send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, diff:difficultyChoice, v:VER, hostLook:myLook });
+        send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, roleMode:roleModeChoice, diff:difficultyChoice, v:VER, hostLook:myLook });
         clog('開始信号を再送（seq '+startSeq+'）');
       }, 3000);
     }
@@ -2052,9 +2234,10 @@
         if (d.seq !== guestStartedSeq){
           guestStartedSeq = d.seq;
           hostRoleChoice = d.hostRole;
+          curRoleMode = d.roleMode || 'split';
           curDifficulty = d.diff || 'normal';
-          myRole = (d.hostRole === 'kitchen') ? 'hall' : 'kitchen';
-          clog('ゲーム開始！わたしは'+(myRole==='kitchen'?'キッチン':'ホール')+'担当／'+(curDifficulty==='hard'?'ハード':'ノーマル'));
+          myRole = curRoleMode === 'kitchen2' ? 'kitchen' : curRoleMode === 'hall2' ? 'hall' : (d.hostRole === 'kitchen') ? 'hall' : 'kitchen';
+          clog('ゲーム開始！モード：'+curRoleMode+'／わたしは'+(myRole==='kitchen'?'キッチン':'ホール')+'担当／'+(curDifficulty==='hard'?'ハード':'ノーマル'));
           view = null;
           camInit = false;
           running = true;
@@ -2123,6 +2306,22 @@
       hostRoleChoice = 'hall';
       $('roleHall').classList.add('sel'); $('roleKitchen').classList.remove('sel');
     });
+    /* 役割モード（分担／キッチン2人／ホール2人） */
+    var ROLE_MODE_DESC = {
+      split:    '🤝 分担：1人がキッチン、もう1人がホール（従来モード）。下のボタンで自分の役割を選んでね。',
+      kitchen2: '🍳 キッチン2人：2人ともキッチン担当！ホール（注文取り・提供・会計）はBOT店員が自動で回してくれるよ。',
+      hall2:    '🛎️ ホール2人：2人ともホール担当！調理はBOTコックが注文票を見て作って、パス（カウンター）に置いてくれるよ。'
+    };
+    function setRoleMode(m){
+      roleModeChoice = m;
+      ['rmSplit','rmKitchen2','rmHall2'].forEach(function(id){ $(id).classList.remove('sel'); });
+      $({ split:'rmSplit', kitchen2:'rmKitchen2', hall2:'rmHall2' }[m]).classList.add('sel');
+      $('roleModeDesc').textContent = ROLE_MODE_DESC[m];
+      $('roleBtns').style.opacity = (m === 'split') ? '1' : '.45';
+    }
+    $('rmSplit').addEventListener('click', function(){ setRoleMode('split'); });
+    $('rmKitchen2').addEventListener('click', function(){ setRoleMode('kitchen2'); });
+    $('rmHall2').addEventListener('click', function(){ setRoleMode('hall2'); });
     $('diffNormal').addEventListener('click', function(){
       difficultyChoice = 'normal';
       $('diffNormal').classList.add('sel'); $('diffHard').classList.remove('sel');
