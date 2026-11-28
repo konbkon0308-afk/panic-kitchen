@@ -253,7 +253,7 @@
 
     <!-- ===== メニュー ===== -->
     <section id="menuScr" class="screen on">
-      <div class="ver-banner">バージョン 4</div>
+      <div class="ver-banner">バージョン 5</div>
       <h1 class="title">PANIC<br />KITCHEN</h1>
       <p class="subtitle">パニックキッチン 〜 ファストフード編！注文とって、作って、運んで、会計！ 〜</p>
 
@@ -324,7 +324,7 @@
         <p class="status"><span class="dot" id="guestDot"></span><span id="guestStatus">まだ入ってないよ</span></p>
         <div class="log" id="commLog">通信ログ：ここに接続の様子が出るよ</div>
       </div>
-      <p class="ver-mini">PANIC KITCHEN バージョン 4</p>
+      <p class="ver-mini">PANIC KITCHEN バージョン 5</p>
     </section>
 
     <!-- ===== ゲーム ===== -->
@@ -384,13 +384,15 @@
     <script>
     'use strict';
     /* =========================================================
-       PANIC KITCHEN バージョン4
+       PANIC KITCHEN バージョン5
        上から見下ろす2D（Canvas）／広いマップ＋カメラスクロール
+       v5：キッチン内装を現実のファストフード厨房に寄せた
+       （白タイル床・ステンレス調理台・設備の描き分け・動線配置）
        レシピはボタンで開くオーバーレイ表示／アバター着せ替え対応
        ソロ＝ローカル完結 / オンライン＝ホスト権威型 PeerJS
        ========================================================= */
-    var VER = '4';
-    var PEER_PREFIX = 'pk-v4-';
+    var VER = '5';
+    var PEER_PREFIX = 'pk-v5-';
 
     /* ---------- 料理定義 ---------- */
     /* recipe: 組み立て台で合わせる材料（null=組み立て不要） */
@@ -498,20 +500,21 @@
     }
 
     /* 店のレイアウト（2D論理座標・広いマップ：左キッチン／中央カウンター／右ホール） */
+    /* 厨房の動線：材料ストック（左壁）→ まな板（下ごしらえ）→ グリル／フライヤー（加熱）→ 組み立て台 → パス（カウンター） */
     var BOXES = [
-      { id:'box_bun',     x:30, y:120, w:92, h:80, item:'bun',       label:'パン',   col:'#e8b34b' },
-      { id:'box_meat',    x:30, y:222, w:92, h:80, item:'meat',      label:'肉',     col:'#c96f4a' },
-      { id:'box_chicken', x:30, y:324, w:92, h:80, item:'chicken',   label:'鶏肉',   col:'#e8a2b4' },
-      { id:'box_potato',  x:30, y:426, w:92, h:80, item:'potato',    label:'じゃが', col:'#d9a441' },
-      { id:'box_cup',     x:30, y:528, w:92, h:80, item:'cup',       label:'カップ', col:'#7fb6d9' },
-      { id:'box_sauce',   x:30, y:630, w:92, h:80, item:'dish_sauce',label:'ソース', col:'#a9713f' }
+      { id:'box_bun',     x:24, y:104, w:92, h:80, item:'bun',       label:'パン',   col:'#e8b34b' },
+      { id:'box_meat',    x:24, y:206, w:92, h:80, item:'meat',      label:'肉',     col:'#c96f4a' },
+      { id:'box_chicken', x:24, y:308, w:92, h:80, item:'chicken',   label:'鶏肉',   col:'#e8a2b4' },
+      { id:'box_potato',  x:24, y:410, w:92, h:80, item:'potato',    label:'じゃが', col:'#d9a441' },
+      { id:'box_cup',     x:24, y:512, w:92, h:80, item:'cup',       label:'カップ', col:'#7fb6d9' },
+      { id:'box_sauce',   x:24, y:614, w:92, h:80, item:'dish_sauce',label:'ソース', col:'#a9713f' }
     ];
-    var BOARDS = [ {x:166,y:120,w:104,h:80}, {x:166,y:222,w:104,h:80} ];
-    var GRILLS = [ {x:306,y:120,w:104,h:80}, {x:306,y:222,w:104,h:80} ];
-    var FRYERS = [ {x:166,y:348,w:104,h:80}, {x:306,y:348,w:104,h:80} ];
-    var DRINKM = { x:166, y:474, w:104, h:80 };
-    var ASSEMBLY = { x:306, y:474, w:150, h:80 };
-    var TRASH = { x:166, y:600, w:104, h:80 };
+    var BOARDS = [ {x:148,y:104,w:110,h:84}, {x:148,y:206,w:110,h:84} ];
+    var GRILLS = [ {x:290,y:104,w:120,h:84}, {x:290,y:206,w:120,h:84} ];
+    var FRYERS = [ {x:148,y:330,w:120,h:84}, {x:290,y:330,w:120,h:84} ];
+    var DRINKM = { x:442, y:330, w:150, h:84 };
+    var ASSEMBLY = { x:442, y:104, w:156, h:96 };
+    var TRASH = { x:148, y:452, w:110, h:80 };
     var COUNTER = { x:648, y:80, w:64, h:760 };
     var SLOTS = [0,1,2,3].map(function(i){ return { x:680, y:210 + i*170 }; });
     var TABLES = [
@@ -1236,6 +1239,255 @@
         rr(bx, by, fw, 8, 4); ctx.fill();
       }
     }
+    /* ===== v5：現実のファストフード厨房らしい設備描画 ===== */
+    var nowS = 0;
+    var FLAVOR_COL = { drink:'#6b3a22', drink_tea:'#7c9a52', drink_cider:'#4aa3d8', drink_orange:'#f28c28', drink_grape:'#8e44ad' };
+    /* ステンレス台の共通ボディ（金属グラデ＋ツヤ＋縁取り） */
+    function steelBody(rect){
+      ctx.fillStyle = 'rgba(51,36,26,.28)';
+      rr(rect.x+4, rect.y+6, rect.w, rect.h, 8); ctx.fill();
+      var g = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
+      g.addColorStop(0, '#d9dfe5'); g.addColorStop(.45, '#bcc4cc'); g.addColorStop(1, '#959ea7');
+      ctx.fillStyle = g; rr(rect.x, rect.y, rect.w, rect.h, 8); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#4c565e'; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.6)';
+      ctx.fillRect(rect.x + 7, rect.y + 4, rect.w - 14, 3);
+      ctx.strokeStyle = 'rgba(76,86,94,.45)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(rect.x + 8, rect.y + rect.h - 20); ctx.lineTo(rect.x + rect.w - 8, rect.y + rect.h - 20); ctx.stroke();
+    }
+    /* 設備名の小さなプレート */
+    function labelPlate(rect, text){
+      ctx.font = '800 12px "M PLUS Rounded 1c", sans-serif';
+      var tw = ctx.measureText(text).width + 16;
+      ctx.fillStyle = '#37414a';
+      rr(rect.x + rect.w/2 - tw/2, rect.y - 10, tw, 20, 6); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#20262c'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, rect.x + rect.w/2, rect.y + 1);
+    }
+    /* 調理中ゲージ（台の下端） */
+    function gaugeBar(rect, prog, col){
+      var bw = rect.w - 22, bx = rect.x + 11, by = rect.y + rect.h - 12;
+      ctx.fillStyle = '#37414a'; rr(bx - 2, by - 2, bw + 4, 11, 5); ctx.fill();
+      ctx.fillStyle = col || '#43c465';
+      rr(bx, by, Math.max(3, bw * Math.min(1, Math.max(0, prog))), 7, 3); ctx.fill();
+    }
+    /* 完成マーク */
+    function doneBadge(x, y){
+      ctx.fillStyle = '#2fbf71';
+      ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI*2); ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '800 13px "M PLUS Rounded 1c", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('✔', x, y + 1);
+    }
+    /* 材料コンテナ：中身の食材が見える */
+    function drawBoxSt(b){
+      steelBody(b);
+      var ix = b.x + 10, iy = b.y + 15, iw = b.w - 20, ih = b.h - 40;
+      ctx.fillStyle = '#5d686f'; rr(ix - 3, iy - 3, iw + 6, ih + 6, 6); ctx.fill();
+      ctx.fillStyle = '#fdf6e3'; rr(ix, iy, iw, ih, 5); ctx.fill();
+      ctx.font = '21px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var em = ITEM_ICON[b.item];
+      ctx.fillText(em, b.x + b.w/2 - 12, iy + ih/2 + 3);
+      ctx.fillText(em, b.x + b.w/2 + 12, iy + ih/2 + 4);
+      ctx.fillText(em, b.x + b.w/2, iy + ih/2 - 7);
+      ctx.fillStyle = '#37414a'; ctx.font = '800 10.5px "M PLUS Rounded 1c", sans-serif';
+      ctx.fillText(ITEM_NAME[b.item], b.x + b.w/2, b.y + b.h - 8);
+      labelPlate(b, b.label);
+    }
+    /* まな板：木の板＋包丁 */
+    function drawBoardSt(rect, st){
+      steelBody(rect);
+      var bx = rect.x + 12, by = rect.y + 14, bw = rect.w - 24, bh = rect.h - 40;
+      ctx.fillStyle = '#e3c188'; rr(bx, by, bw, bh, 6); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#a97d43'; ctx.stroke();
+      ctx.strokeStyle = 'rgba(169,125,67,.45)'; ctx.lineWidth = 1;
+      for (var i = 1; i < 4; i++){ ctx.beginPath(); ctx.moveTo(bx + 4, by + bh*i/4); ctx.lineTo(bx + bw - 4, by + bh*i/4); ctx.stroke(); }
+      /* 包丁 */
+      ctx.save();
+      ctx.translate(rect.x + rect.w - 22, by + 7); ctx.rotate(.5);
+      ctx.fillStyle = '#d3dade';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(17, 3); ctx.lineTo(0, 8); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#7e8891'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#5b3a29'; ctx.fillRect(-8, 1, 8, 5);
+      ctx.restore();
+      if (st.item){
+        ctx.font = '26px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var icon = st.done ? ITEM_ICON[CUTTABLE[st.item] || st.item] : ITEM_ICON[st.item];
+        ctx.fillText(icon, rect.x + rect.w/2 - 4, by + bh/2 + 2);
+        if (st.done) doneBadge(rect.x + rect.w - 13, rect.y + 13);
+        else gaugeBar(rect, st.prog, '#2a9d8f');
+      }
+      labelPlate(rect, 'まな板');
+    }
+    /* グリル：鉄板＋パティの焼き色＋湯気 */
+    function drawGrillSt(rect, st){
+      steelBody(rect);
+      var gx = rect.x + 10, gy = rect.y + 14, gw = rect.w - 20, gh = rect.h - 40;
+      ctx.fillStyle = '#3c3f45'; rr(gx, gy, gw, gh, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(gx + 4, gy + 3, gw - 8, 4);
+      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;
+      for (var gi = 1; gi < 4; gi++){ ctx.beginPath(); ctx.moveTo(gx + gw*gi/4, gy + 3); ctx.lineTo(gx + gw*gi/4, gy + gh - 3); ctx.stroke(); }
+      if (st.item){
+        var pc = st.stage === 'burnt' ? '#26221f' : st.stage === 'cooked' ? '#8a4b2a' : (st.prog < .5 ? '#d98a7a' : '#bd6c42');
+        var cy = gy + gh/2 + 1;
+        [-17, 17].forEach(function(off){
+          ctx.fillStyle = pc;
+          ctx.beginPath(); ctx.ellipse(rect.x + rect.w/2 + off, cy, 15, 11, 0, 0, Math.PI*2); ctx.fill();
+          ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.stroke();
+          if (st.stage === 'cooked'){
+            ctx.strokeStyle = 'rgba(43,22,10,.6)'; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(rect.x + rect.w/2 + off - 8, cy - 4); ctx.lineTo(rect.x + rect.w/2 + off + 8, cy - 4);
+            ctx.moveTo(rect.x + rect.w/2 + off - 8, cy + 3); ctx.lineTo(rect.x + rect.w/2 + off + 8, cy + 3);
+            ctx.stroke();
+          }
+        });
+        if (st.stage === 'cooking'){
+          ctx.fillStyle = 'rgba(255,255,255,.5)';
+          for (var si = 0; si < 3; si++){
+            var ph = (nowS * 20 + si * 9) % 18;
+            ctx.beginPath(); ctx.arc(rect.x + rect.w/2 - 14 + si * 14, cy - 12 - ph, 3.5 - ph * .12, 0, Math.PI*2); ctx.fill();
+          }
+          gaugeBar(rect, st.prog, '#e8913a');
+        } else if (st.stage === 'cooked'){
+          doneBadge(rect.x + rect.w - 13, rect.y + 13);
+          gaugeBar(rect, Math.max(0, st.burnT/7), st.burnT < 3 ? '#e2483a' : '#f2b33d');
+        } else if (st.stage === 'burnt'){
+          ctx.fillStyle = '#fff'; ctx.font = '800 12px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('焦げ！', rect.x + rect.w/2, rect.y + 13);
+        }
+      }
+      labelPlate(rect, 'グリル');
+    }
+    /* フライヤー：油槽＋バスケット＋泡 */
+    function drawFryerSt(rect, st){
+      steelBody(rect);
+      var fx = rect.x + 10, fy = rect.y + 16, fw = rect.w - 20, fh = rect.h - 44;
+      ctx.fillStyle = '#5d4a16'; rr(fx - 2, fy - 2, fw + 4, fh + 4, 6); ctx.fill();
+      ctx.fillStyle = '#e9a91c'; rr(fx, fy, fw, fh, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,235,170,.5)'; ctx.fillRect(fx + 4, fy + 3, fw - 8, 4);
+      if (st.item && st.stage === 'cooking'){
+        ctx.fillStyle = 'rgba(255,255,255,.65)';
+        for (var bi = 0; bi < 7; bi++){
+          var bx2 = fx + 8 + ((bi * 23) % (fw - 16));
+          var by2 = fy + 6 + ((bi * 11 + Math.sin(nowS * 6 + bi) * 2) % (fh - 12));
+          ctx.beginPath(); ctx.arc(bx2, by2, 2 + (bi % 3), 0, Math.PI*2); ctx.fill();
+        }
+      }
+      /* バスケット（完成時は上がる） */
+      var raised = st.item && st.stage !== 'cooking';
+      var ky = raised ? fy - 9 : fy + 5;
+      ctx.fillStyle = '#8f979e'; rr(fx + 10, ky, fw - 20, 15, 3); ctx.fill();
+      ctx.strokeStyle = '#5d686f'; ctx.lineWidth = 1;
+      for (var mi = 1; mi < 5; mi++){ ctx.beginPath(); ctx.moveTo(fx + 10 + (fw - 20) * mi/5, ky + 1); ctx.lineTo(fx + 10 + (fw - 20) * mi/5, ky + 14); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(fx + 10, ky + 7); ctx.lineTo(fx + fw - 10, ky + 7); ctx.stroke();
+      ctx.fillStyle = '#4c565e'; ctx.fillRect(rect.x + rect.w/2 - 3, ky - 8, 6, 8);
+      if (st.item){
+        ctx.font = '19px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var ficon = st.stage === 'burnt' ? '⬛' : ITEM_ICON[(st.stage === 'cooked' ? FRYABLE[st.item] : null) || st.item];
+        ctx.fillText(ficon, rect.x + rect.w/2, ky + 8);
+        if (st.stage === 'cooking') gaugeBar(rect, st.prog, '#e8913a');
+        else if (st.stage === 'cooked'){
+          doneBadge(rect.x + rect.w - 13, rect.y + 13);
+          gaugeBar(rect, Math.max(0, st.burnT/7), st.burnT < 3 ? '#e2483a' : '#f2b33d');
+        } else if (st.stage === 'burnt'){
+          ctx.fillStyle = '#fff'; ctx.font = '800 12px "M PLUS Rounded 1c", sans-serif';
+          ctx.fillText('焦げ！', rect.x + rect.w/2, rect.y + 13);
+        }
+      }
+      labelPlate(rect, 'フライヤー');
+    }
+    /* ドリンクマシン：味ごとの色ノズル＋カップディスペンサー */
+    function drawDrinkSt(rect, v){
+      steelBody(rect);
+      var hard = v.difficulty === 'hard';
+      var selKey = hard ? FLAVORS[v.drink.flavorIdx % FLAVORS.length].key : 'drink';
+      /* カップディスペンサー（左の筒に積んだカップ） */
+      var dx = rect.x + 8, dy = rect.y + 14, dh = rect.h - 40;
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; rr(dx, dy, 16, dh, 6); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#7e8891'; ctx.stroke();
+      ctx.strokeStyle = 'rgba(126,136,145,.6)'; ctx.lineWidth = 1;
+      for (var ci = 1; ci < 5; ci++){ ctx.beginPath(); ctx.moveTo(dx + 2, dy + dh * ci/5); ctx.lineTo(dx + 14, dy + dh * ci/5); ctx.stroke(); }
+      /* 味ボタン（色ノズル） */
+      var btns = hard ? FLAVORS : [{ key:'drink', name:'ドリンク' }];
+      var areaX = rect.x + 32, areaW = rect.w - 40;
+      btns.forEach(function(f, i){
+        var bx = areaX + areaW * (i + .5) / btns.length;
+        var by = rect.y + 26, br = btns.length > 1 ? 9 : 11;
+        ctx.fillStyle = FLAVOR_COL[f.key];
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI*2); ctx.fill();
+        ctx.lineWidth = f.key === selKey ? 3.5 : 1.5;
+        ctx.strokeStyle = f.key === selKey ? '#f2b33d' : '#4c565e'; ctx.stroke();
+        if (f.key === selKey){
+          ctx.fillStyle = '#37414a';
+          ctx.beginPath(); ctx.moveTo(bx - 4, by + br + 2); ctx.lineTo(bx + 4, by + br + 2); ctx.lineTo(bx, by + br + 8); ctx.closePath(); ctx.fill();
+        }
+      });
+      /* 注ぎ口とカップ */
+      var ncx = rect.x + rect.w/2 + 4, baseY = rect.y + rect.h - 22;
+      ctx.fillStyle = '#37414a'; ctx.fillRect(ncx - 4, baseY - 14, 8, 7);
+      if (v.drink.state === 'filling' || v.drink.state === 'done'){
+        var lv = v.drink.state === 'done' ? 1 : v.drink.prog;
+        ctx.beginPath();
+        ctx.moveTo(ncx - 8, baseY - 8); ctx.lineTo(ncx + 8, baseY - 8); ctx.lineTo(ncx + 6, baseY + 6); ctx.lineTo(ncx - 6, baseY + 6);
+        ctx.closePath();
+        ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#7e8891'; ctx.stroke();
+        ctx.save(); ctx.clip();
+        ctx.fillStyle = FLAVOR_COL[selKey];
+        ctx.fillRect(ncx - 8, baseY + 6 - 14 * lv, 16, 14 * lv);
+        ctx.restore();
+        if (v.drink.state === 'filling') gaugeBar(rect, v.drink.prog, '#2a9d8f');
+        else doneBadge(rect.x + rect.w - 13, rect.y + 13);
+      }
+      labelPlate(rect, hard ? 'ドリンク（' + FLAVORS[v.drink.flavorIdx % FLAVORS.length].name + '）' : 'ドリンクマシン');
+    }
+    /* 組み立て台：トレイ＋具材ケース */
+    function drawAssemblySt(rect, v){
+      steelBody(rect);
+      /* 奥の具材ケース */
+      var cases = ['🍞','🥩','🍗','🥔'];
+      var cw = (rect.w - 28 - (cases.length - 1) * 5) / cases.length;
+      cases.forEach(function(em, i){
+        var cx2 = rect.x + 14 + i * (cw + 5);
+        ctx.fillStyle = '#eef1f3'; rr(cx2, rect.y + 13, cw, 19, 4); ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#7e8891'; ctx.stroke();
+        ctx.font = '12px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(em, cx2 + cw/2, rect.y + 23);
+      });
+      /* トレイ */
+      var tx = rect.x + 16, ty = rect.y + 40, tw2 = rect.w - 32, th = rect.h - 52;
+      ctx.fillStyle = '#efe9da'; rr(tx, ty, tw2, th, 6); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#b9ac8f'; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (v.assembly.dish){
+        ctx.font = '32px serif';
+        ctx.fillText(ITEM_ICON[v.assembly.dish], rect.x + rect.w/2, ty + th/2 + 1);
+        doneBadge(rect.x + rect.w - 13, rect.y + 13);
+      } else if (v.assembly.items.length){
+        ctx.font = '23px serif';
+        var n = v.assembly.items.length;
+        v.assembly.items.forEach(function(k2, i2){
+          ctx.fillText(ITEM_ICON[k2], rect.x + rect.w/2 + (i2 - (n - 1) / 2) * 30, ty + th/2 + 1);
+        });
+      } else {
+        ctx.fillStyle = '#a2936f'; ctx.font = '800 11px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillText('トレイ', rect.x + rect.w/2, ty + th/2);
+      }
+      labelPlate(rect, '組み立て台');
+    }
+    /* ゴミ箱：ステンレスの角バケツ */
+    function drawTrashSt(rect){
+      steelBody(rect);
+      ctx.fillStyle = '#2e343a'; rr(rect.x + 20, rect.y + 16, rect.w - 40, rect.h - 42, 6); ctx.fill();
+      ctx.fillStyle = '#59636b'; rr(rect.x + 16, rect.y + 12, rect.w - 32, 9, 4); ctx.fill();
+      ctx.fillStyle = '#cfd6db'; ctx.font = '19px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🗑️', rect.x + rect.w/2, rect.y + (rect.h - 26)/2 + 16);
+      labelPlate(rect, 'ゴミ箱');
+    }
     function drawBubble2D(c){
       var d = DISHES[c.dish]; if (!d) return;
       if (c.state === 'entering' || c.state === 'leaving') return;
@@ -1299,6 +1551,7 @@
     function render(dt){
       var v = (mode === 'guest') ? view : (S ? snapshot() : null);
       if (!v) return;
+      nowS = performance.now() / 1000;
       if (mode === 'guest' && view && view.disp){
         var d = view.disp, k = 1 - Math.exp(-dt*14);
         ['players','customers'].forEach(function(key){
@@ -1346,13 +1599,27 @@
       ctx.fillRect(0, 0, vs.w, vs.h);
       ctx.save();
       ctx.translate(vs.w/2 - camX, vs.h/2 - camY);
-      /* 床 */
-      ctx.fillStyle = '#bfe3d0'; ctx.fillRect(0, 0, COUNTER.x, H);
+      /* 床：キッチンは白タイル＋目地、壁際はステンレスの巾木 */
+      ctx.fillStyle = '#eceff1'; ctx.fillRect(0, 0, COUNTER.x, H);
+      ctx.strokeStyle = '#c6ccd2'; ctx.lineWidth = 2;
+      for (var tx2 = 0; tx2 <= COUNTER.x; tx2 += 48){ ctx.beginPath(); ctx.moveTo(tx2, 0); ctx.lineTo(tx2, H); ctx.stroke(); }
+      for (var ty2 = 0; ty2 <= H; ty2 += 48){ ctx.beginPath(); ctx.moveTo(0, ty2); ctx.lineTo(COUNTER.x, ty2); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      for (var txx = 0; txx < COUNTER.x; txx += 96){ for (var tyy = 0; tyy < H; tyy += 96){ ctx.fillRect(txx + 3, tyy + 3, 42, 5); } }
+      ctx.fillStyle = '#98a2ab';
+      ctx.fillRect(0, 0, COUNTER.x, 22); ctx.fillRect(0, 0, 22, H); ctx.fillRect(0, H - 22, COUNTER.x, 22);
+      ctx.fillStyle = '#c9d1d8';
+      ctx.fillRect(0, 20, COUNTER.x, 3); ctx.fillRect(20, 0, 3, H); ctx.fillRect(0, H - 25, COUNTER.x, 3);
+      /* 厨房の床の排水口 */
+      ctx.fillStyle = '#aeb6bd'; ctx.beginPath(); ctx.arc(560, 880, 15, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#7e8891'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(549, 880); ctx.lineTo(571, 880); ctx.moveTo(560, 869); ctx.lineTo(560, 891); ctx.stroke();
+      /* ホール床 */
       ctx.fillStyle = '#f0d9a8'; ctx.fillRect(COUNTER.x + COUNTER.w, 0, W - COUNTER.x - COUNTER.w, H);
       ctx.fillStyle = '#d9c9a8'; ctx.fillRect(COUNTER.x, 0, COUNTER.w, H);
       ctx.strokeStyle = 'rgba(51,36,26,.08)'; ctx.lineWidth = 1;
-      for (var gx = 0; gx <= W; gx += 60){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
-      for (var gy = 0; gy <= H; gy += 60){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+      for (var gx = COUNTER.x + COUNTER.w; gx <= W; gx += 60){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (var gy = 0; gy <= H; gy += 60){ ctx.beginPath(); ctx.moveTo(COUNTER.x + COUNTER.w, gy); ctx.lineTo(W, gy); ctx.stroke(); }
       /* ホールの絨毯 */
       ctx.fillStyle = '#d9574a'; rr(790, 130, 560, 640, 18); ctx.fill();
       ctx.fillStyle = '#e0685c'; rr(806, 146, 528, 608, 14); ctx.fill();
@@ -1378,53 +1645,14 @@
         rr(t.cx - t.w/2 - 22, t.cy - 9, 18, 30, 5); ctx.fill();
         rr(t.cx + t.w/2 + 4, t.cy - 9, 18, 30, 5); ctx.fill();
       });
-      /* 材料箱・設備 */
-      BOXES.forEach(function(b){ drawStation(b, b.col, b.label + ' ' + ITEM_ICON[b.item], null, null); });
-      v.boards.forEach(function(b, i){
-        var icon = null, prog = null;
-        if (b.item){ icon = ITEM_ICON[b.done ? (CUTTABLE[b.item] || b.item) : b.item]; if (!b.done) prog = b.prog; }
-        drawStation(BOARDS[i], '#deb887', 'まな板 🔪', icon, prog, '#2a9d8f');
-      });
-      v.grills.forEach(function(sv, i){
-        var icon = null, prog = null, col = '#e2483a';
-        if (sv.item){
-          if (sv.stage === 'cooking'){ icon = ITEM_ICON[sv.item]; prog = sv.prog; }
-          else if (sv.stage === 'cooked'){ icon = ITEM_ICON[GRILLABLE[sv.item] || sv.item]; prog = Math.max(0, sv.burnT/7); col = sv.burnT < 3 ? '#e2483a' : '#f2b33d'; }
-          else icon = '⬛';
-        }
-        drawStation(GRILLS[i], '#5b5b66', 'グリル 🔥', icon, prog, col);
-      });
-      v.fryers.forEach(function(sv, i){
-        var icon = null, prog = null, col = '#e2483a';
-        if (sv.item){
-          if (sv.stage === 'cooking'){ icon = ITEM_ICON[sv.item]; prog = sv.prog; }
-          else if (sv.stage === 'cooked'){ icon = ITEM_ICON[FRYABLE[sv.item] || sv.item]; prog = Math.max(0, sv.burnT/7); col = sv.burnT < 3 ? '#e2483a' : '#f2b33d'; }
-          else icon = '⬛';
-        }
-        drawStation(FRYERS[i], '#3f6fb5', 'フライヤー 🍳', icon, prog, col);
-      });
-      (function(){
-        var icon = null, prog = null;
-        if (v.drink.state === 'filling'){
-          var fk = v.difficulty === 'hard' ? FLAVORS[v.drink.flavorIdx % FLAVORS.length].key : 'drink';
-          icon = ITEM_ICON['dish_' + fk]; prog = v.drink.prog;
-        } else if (v.drink.state === 'done') icon = ITEM_ICON[v.drink.dish];
-        var lbl = v.difficulty === 'hard' ? 'ドリンク（' + FLAVORS[v.drink.flavorIdx % FLAVORS.length].name + '）' : 'ドリンク 🖲️';
-        drawStation(DRINKM, '#7fb6d9', lbl, icon, prog, '#2a9d8f');
-      })();
-      (function(){
-        var icon = null;
-        if (v.assembly.dish) icon = ITEM_ICON[v.assembly.dish];
-        else if (v.assembly.items.length) icon = ITEM_ICON[v.assembly.items[v.assembly.items.length-1]];
-        drawStation(ASSEMBLY, '#fdfdf8', '組み立て台 🍽️', icon, null);
-        if (v.assembly.items.length > 1 && !v.assembly.dish){
-          ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          v.assembly.items.forEach(function(k2, i2){
-            ctx.fillText(ITEM_ICON[k2], ASSEMBLY.x + 26 + i2 * 30, ASSEMBLY.y + 26);
-          });
-        }
-      })();
-      drawStation(TRASH, '#7a7f87', 'ゴミ箱 🗑️', null, null);
+      /* 材料コンテナ・設備（v5：現実の厨房らしく描き分け／動線順） */
+      BOXES.forEach(function(b){ drawBoxSt(b); });
+      v.boards.forEach(function(b, i){ drawBoardSt(BOARDS[i], b); });
+      v.grills.forEach(function(sv, i){ drawGrillSt(GRILLS[i], sv); });
+      v.fryers.forEach(function(sv, i){ drawFryerSt(FRYERS[i], sv); });
+      drawDrinkSt(DRINKM, v);
+      drawAssemblySt(ASSEMBLY, v);
+      drawTrashSt(TRASH);
       /* カウンター */
       ctx.fillStyle = 'rgba(51,36,26,.25)';
       rr(COUNTER.x + 4, COUNTER.y + 6, COUNTER.w, COUNTER.h, 10); ctx.fill();
@@ -1438,6 +1666,21 @@
       ctx.fillText('カ ウ ン タ ー', 0, 0);
       ctx.restore();
       SLOTS.forEach(function(sl, i){
+        /* パス（受け渡し口）の保温ランプ */
+        var lampOn = !!v.slots[i];
+        var glow = ctx.createRadialGradient(sl.x, sl.y - 4, 4, sl.x, sl.y - 4, 54);
+        glow.addColorStop(0, lampOn ? 'rgba(255,166,47,.55)' : 'rgba(255,166,47,.16)');
+        glow.addColorStop(1, 'rgba(255,166,47,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(sl.x, sl.y - 4, 54, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#4a3226';
+        ctx.fillRect(sl.x - 3, sl.y - 64, 6, 18);
+        ctx.fillStyle = lampOn ? '#ffb03a' : '#8a6a4a';
+        ctx.beginPath();
+        ctx.moveTo(sl.x - 13, sl.y - 32); ctx.lineTo(sl.x + 13, sl.y - 32);
+        ctx.lineTo(sl.x + 7, sl.y - 47); ctx.lineTo(sl.x - 7, sl.y - 47);
+        ctx.closePath(); ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#33241a'; ctx.stroke();
         ctx.fillStyle = '#d9b380';
         ctx.beginPath(); ctx.arc(sl.x, sl.y, 27, 0, Math.PI*2); ctx.fill();
         ctx.lineWidth = 3; ctx.strokeStyle = '#33241a'; ctx.stroke();
