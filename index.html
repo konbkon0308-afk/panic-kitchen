@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>PANIC KITCHEN</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <style>
+      :root{
+        --ink:#33241a;
+        --paper:#fff6e3;
+        --panel:#fffdf6;
+        --red:#e2483a;
+        --red-d:#b93327;
+        --teal:#2a9d8f;
+        --gold:#f2b33d;
+        --brown:#8a5a3b;
+        --shadow:0 4px 0 rgba(51,36,26,.9);
+      }
+      *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+      html,body{ margin:0; padding:0; }
+      body{
+        font-family:"M PLUS Rounded 1c", system-ui, sans-serif;
+        background:#5b3a29;
+        background-image:radial-gradient(#6d4630 18%, transparent 19%), radial-gradient(#6d4630 18%, transparent 19%);
+        background-size:36px 36px; background-position:0 0, 18px 18px;
+        color:var(--ink);
+        min-height:100dvh;
+        display:flex; flex-direction:column; align-items:center;
+        overflow-x:hidden;
+      }
+      button{ font-family:inherit; cursor:pointer; }
+      .screen{ width:100%; max-width:1060px; padding:10px; display:none; flex-direction:column; align-items:center; }
+      .screen.on{ display:flex; }
+
+      /* ---------- メニュー ---------- */
+      .ver-banner{
+        margin-top:14px;
+        background:var(--red); color:#fff;
+        font-weight:800; font-size:clamp(26px,6vw,44px); letter-spacing:.08em;
+        padding:8px 34px; border:4px solid var(--ink); border-radius:14px;
+        box-shadow:var(--shadow);
+        transform:rotate(-1.5deg);
+      }
+      h1.title{
+        margin:14px 0 2px; text-align:center;
+        font-size:clamp(40px,9vw,72px); font-weight:800; line-height:1.05;
+        color:var(--paper);
+        text-shadow:3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 0 6px 0 rgba(0,0,0,.25);
+        letter-spacing:.04em;
+      }
+      .subtitle{ color:#ffd9a0; font-weight:700; text-align:center; margin:4px 0 14px; font-size:clamp(13px,3.4vw,17px); }
+      .card{
+        background:var(--panel); border:3px solid var(--ink); border-radius:16px;
+        box-shadow:var(--shadow); padding:16px; width:100%; max-width:560px; margin-bottom:14px;
+      }
+      .card h2{ margin:0 0 10px; font-size:19px; font-weight:800; }
+      .card p{ margin:6px 0; font-size:14px; line-height:1.6; }
+      .btn{
+        display:block; width:100%; min-height:52px; margin:8px 0;
+        font-size:18px; font-weight:800; color:var(--ink);
+        background:var(--gold); border:3px solid var(--ink); border-radius:12px;
+        box-shadow:0 4px 0 var(--ink);
+      }
+      .btn:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+      .btn.red{ background:var(--red); color:#fff; }
+      .btn.teal{ background:var(--teal); color:#fff; }
+      .btn.ghost{ background:#efe3cb; }
+      .btn:disabled{ opacity:.45; cursor:default; }
+      .row{ display:flex; gap:8px; }
+      .row .btn{ flex:1; }
+      .role-btns{ display:flex; gap:8px; margin:8px 0; }
+      .role-btns button{
+        flex:1; min-height:52px; font-size:16px; font-weight:800;
+        background:#efe3cb; border:3px solid var(--ink); border-radius:12px;
+      }
+      .role-btns button.sel{ background:var(--teal); color:#fff; box-shadow:0 4px 0 var(--ink); }
+      .code-input{
+        width:100%; min-height:52px; font-size:26px; font-weight:800; text-align:center;
+        letter-spacing:.35em; text-transform:uppercase;
+        border:3px solid var(--ink); border-radius:12px; background:#fff; color:var(--ink);
+        font-family:inherit;
+      }
+      .room-code{
+        font-size:40px; font-weight:800; letter-spacing:.3em; text-align:center;
+        background:#fff3d6; border:3px dashed var(--ink); border-radius:12px; padding:8px 4px 8px 12px; margin:8px 0;
+      }
+      .status{ font-size:14px; font-weight:700; min-height:22px; }
+      .dot{ display:inline-block; width:11px; height:11px; border-radius:50%; background:#c9b894; border:2px solid var(--ink); vertical-align:middle; margin-right:6px; }
+      .dot.ok{ background:#43c465; }
+      .dot.wait{ background:var(--gold); }
+      .log{
+        background:#2e2019; color:#ffd9a0; border-radius:10px; border:3px solid var(--ink);
+        font-size:11.5px; line-height:1.55; padding:8px 10px; height:104px; overflow-y:auto;
+        white-space:pre-wrap; word-break:break-all; margin-top:8px;
+      }
+      .howto{ font-size:13.5px; line-height:1.75; }
+      .howto b{ color:var(--red-d); }
+      .flow{ display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-weight:800; font-size:13px; margin:8px 0; }
+      .flow span{ background:#ffe9bd; border:2px solid var(--ink); border-radius:999px; padding:3px 10px; }
+      .flow i{ font-style:normal; color:var(--brown); }
+
+      /* ---------- ゲーム画面 ---------- */
+      #hud{
+        width:100%; display:flex; gap:8px; align-items:stretch; margin-bottom:8px; flex-wrap:wrap;
+      }
+      .hud-box{
+        background:var(--panel); border:3px solid var(--ink); border-radius:12px;
+        box-shadow:0 3px 0 var(--ink); padding:5px 12px; font-weight:800;
+        display:flex; align-items:center; gap:6px; font-size:17px; min-height:44px;
+      }
+      .hud-box.small{ font-size:13px; }
+      #hudTime.warn{ color:var(--red); }
+      #hud .spacer{ flex:1; }
+      .icon-btn{
+        min-width:44px; min-height:44px; font-size:15px; font-weight:800;
+        background:#efe3cb; border:3px solid var(--ink); border-radius:12px; box-shadow:0 3px 0 var(--ink);
+      }
+      #stageWrap{ position:relative; width:100%; }
+      canvas#game{
+        width:100%; height:auto; display:block;
+        border:4px solid var(--ink); border-radius:14px;
+        background:#e8d9b0; touch-action:none;
+        box-shadow:0 6px 0 rgba(0,0,0,.35);
+      }
+      #toast{
+        position:absolute; top:10px; left:50%; transform:translateX(-50%);
+        background:var(--ink); color:#ffe9bd; font-weight:800; font-size:clamp(13px,3.4vw,18px);
+        padding:7px 18px; border-radius:999px; border:3px solid #ffe9bd;
+        opacity:0; transition:opacity .18s; pointer-events:none; white-space:nowrap; max-width:94%;
+        overflow:hidden; text-overflow:ellipsis;
+      }
+      #toast.show{ opacity:.95; }
+      #promptBar{
+        margin-top:8px; width:100%; text-align:center; font-weight:800; font-size:16px;
+        background:var(--panel); border:3px solid var(--ink); border-radius:12px;
+        padding:8px 6px; min-height:46px; box-shadow:0 3px 0 var(--ink);
+      }
+      #promptBar .key{
+        display:inline-block; background:var(--ink); color:#fff; border-radius:6px;
+        padding:1px 9px; margin-right:7px; font-size:13px; vertical-align:2px;
+      }
+      /* モバイル操作 */
+      #touchUI{ display:none; width:100%; margin-top:10px; justify-content:space-between; align-items:flex-end; padding:0 4px 6px; }
+      body.touch #touchUI{ display:flex; }
+      #stickBase{
+        width:128px; height:128px; border-radius:50%;
+        background:rgba(255,253,246,.55); border:3px solid var(--ink);
+        position:relative; touch-action:none; flex:none;
+      }
+      #stickKnob{
+        width:56px; height:56px; border-radius:50%;
+        background:var(--panel); border:3px solid var(--ink);
+        position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+        box-shadow:0 3px 0 rgba(51,36,26,.6);
+      }
+      #actBtn{
+        width:118px; height:118px; border-radius:50%; flex:none;
+        background:var(--red); color:#fff; border:4px solid var(--ink);
+        font-size:17px; font-weight:800; box-shadow:0 5px 0 var(--ink);
+        touch-action:none; padding:8px; line-height:1.25;
+      }
+      #actBtn:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--ink); }
+      #actBtn small{ display:block; font-size:11px; font-weight:700; opacity:.9; }
+
+      /* ---------- 結果 ---------- */
+      #resultCard{ text-align:center; }
+      #resultCard .big{ font-size:clamp(30px,7vw,44px); font-weight:800; margin:6px 0; }
+      .stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0; }
+      .stat-grid div{ background:#fff3d6; border:2px solid var(--ink); border-radius:10px; padding:10px 4px; }
+      .stat-grid b{ display:block; font-size:24px; }
+      .stat-grid span{ font-size:12.5px; font-weight:700; color:var(--brown); }
+      #rankLine{ font-size:19px; font-weight:800; color:var(--red-d); }
+      .ver-mini{ color:#ffd9a0; font-weight:700; font-size:12px; margin:10px 0 4px; }
+    </style>
+  </head>
+  <body>
+
+    <!-- ===== メニュー ===== -->
+    <section id="menuScr" class="screen on">
+      <div class="ver-banner">バージョン 1</div>
+      <h1 class="title">PANIC<br />KITCHEN</h1>
+      <p class="subtitle">パニックキッチン 〜 注文とって、伝えて、作って、運んで、会計！ 〜</p>
+
+      <div class="card">
+        <h2>🍳 あそび方</h2>
+        <div class="flow">
+          <span>①注文を取る</span><i>▶</i><span>②カウンターで伝える</span><i>▶</i><span>③作る</span><i>▶</i><span>④運ぶ</span><i>▶</i><span>⑤会計</span>
+        </div>
+        <p class="howto">
+          お客さんの頭の上の注文を見て、テーブルで<b>注文を取り</b>、注文票を<b>中央カウンター</b>に置くとキッチンに伝わるよ。<br />
+          🥗サラダ＝トマトを切る／🍔ハンバーグ＝肉を焼く／🍲ポトフ＝じゃがいもを切って煮る。焼きすぎると<b>焦げてゴミ箱行き</b>！<br />
+          料理をテーブルに運んで、食べ終わったら<b>会計</b>。早いとチップ付き💰 辛抱が切れたお客さんは怒って帰っちゃう（売上ペナルティ）。<br />
+          <b>制限時間3分</b>で売上を競う協力ゲーム！
+        </p>
+        <p class="howto">📱 スマホ：左スティック＋右のボタン／💻 PC：WASD・矢印キー＋スペース</p>
+      </div>
+
+      <div class="card">
+        <h2>👤 ひとりでプレイ</h2>
+        <p>1キャラでキッチンもホールも全部回す、てんてこまいモード。</p>
+        <button class="btn red" id="soloBtn">▶ 1人でプレイ開始</button>
+      </div>
+
+      <div class="card">
+        <h2>👥 2人でオンライン</h2>
+        <p>キッチン担当とホール担当に分かれて協力！部屋を作る人が役割を選ぶよ。</p>
+        <div class="role-btns" id="roleBtns">
+          <button id="roleKitchen" class="sel">🍳 わたしはキッチン担当</button>
+          <button id="roleHall">🛎️ わたしはホール担当</button>
+        </div>
+        <button class="btn teal" id="hostBtn">🏠 部屋を作る（ホスト）</button>
+        <div id="hostPanel" style="display:none">
+          <p style="text-align:center;margin-bottom:2px">このコードを相手に教えてね</p>
+          <div class="room-code" id="roomCodeView">----</div>
+          <p class="status"><span class="dot wait" id="hostDot"></span><span id="hostStatus">接続まち…</span></p>
+          <button class="btn red" id="startBtn" disabled>▶ ゲーム開始！</button>
+        </div>
+        <hr style="border:none;border-top:2px dashed #cbb894" />
+        <p style="font-weight:800;margin-top:10px">部屋に入る（ゲスト）</p>
+        <input class="code-input" id="codeInput" maxlength="4" placeholder="CODE" autocomplete="off" />
+        <button class="btn" id="joinBtn">🚪 部屋に入る</button>
+        <p class="status"><span class="dot" id="guestDot"></span><span id="guestStatus">まだ入ってないよ</span></p>
+        <div class="log" id="commLog">通信ログ：ここに接続の様子が出るよ</div>
+      </div>
+      <p class="ver-mini">PANIC KITCHEN バージョン 1</p>
+    </section>
+
+    <!-- ===== ゲーム ===== -->
+    <section id="gameScr" class="screen">
+      <div id="hud">
+        <div class="hud-box">⏱ <span id="hudTime">3:00</span></div>
+        <div class="hud-box">💰 <span id="hudSales">¥0</span></div>
+        <div class="hud-box small">🍽 提供 <span id="hudServed">0</span></div>
+        <div class="hud-box small" id="hudRole">🍳 キッチン</div>
+        <div class="spacer"></div>
+        <div class="hud-box small"><span class="dot" id="netDot"></span><span id="netStat">ソロ</span></div>
+        <button class="icon-btn" id="quitBtn">やめる</button>
+      </div>
+      <div id="stageWrap">
+        <canvas id="game" width="960" height="640"></canvas>
+        <div id="toast"></div>
+      </div>
+      <div id="promptBar"><span class="key">SPACE</span><span id="promptTxt">お客さんを待とう…</span></div>
+      <div id="touchUI">
+        <div id="stickBase"><div id="stickKnob"></div></div>
+        <button id="actBtn">アクション<small>ACTION</small></button>
+      </div>
+    </section>
+
+    <!-- ===== 結果 ===== -->
+    <section id="resultScr" class="screen">
+      <div class="ver-banner" style="font-size:clamp(20px,5vw,30px)">⏰ 営業終了！</div>
+      <div class="card" id="resultCard" style="margin-top:16px">
+        <p style="font-weight:800;margin:0">今日の売上</p>
+        <div class="big" id="resSales">¥0</div>
+        <p id="rankLine"></p>
+        <div class="stat-grid">
+          <div><b id="resServed">0</b><span>🍽 提供した数</span></div>
+          <div><b id="resTips">¥0</b><span>💰 チップ合計</span></div>
+          <div><b id="resAngry">0</b><span>😡 帰しちゃった数</span></div>
+          <div><b id="resOrders">0</b><span>📋 注文を受けた数</span></div>
+        </div>
+        <div id="hostResultBtns">
+          <button class="btn red" id="againBtn">🔁 もう一回</button>
+        </div>
+        <p class="status" id="guestWait" style="display:none">ホストが「もう一回」を押すと再開するよ…</p>
+        <button class="btn ghost" id="toMenuBtn">メニューに戻る</button>
+      </div>
+    </section>
+
+    <script>
+    'use strict';
+    /* =========================================================
+       PANIC KITCHEN バージョン1
+       ソロ＝ローカル完結 / オンライン＝ホスト権威型 PeerJS
+       ========================================================= */
+    var VER = '1';
+    var PEER_PREFIX = 'pk-v1-';
+
+    /* ---------- 定数 ---------- */
+    var W = 960, H = 640;
+    var DISHES = {
+      salad:  { name:'サラダ',     icon:'🥗', price:600, need:'tomato_cut' },
+      burger: { name:'ハンバーグ', icon:'🍔', price:900, need:'meat_cooked' },
+      potofu: { name:'ポトフ',     icon:'🍲', price:800, need:'potato_cooked' }
+    };
+    var ITEM_NAME = {
+      tomato:'トマト', tomato_cut:'切ったトマト',
+      meat:'肉', meat_cooked:'焼けた肉',
+      potato:'じゃがいも', potato_cut:'切ったじゃがいも', potato_cooked:'煮えたじゃがいも',
+      burnt:'焦げたもの', ticket:'注文票',
+      dish_salad:'サラダ', dish_burger:'ハンバーグ', dish_potofu:'ポトフ'
+    };
+    var ITEM_ICON = {
+      tomato:'🍅', tomato_cut:'🍅', meat:'🥩', meat_cooked:'🍖',
+      potato:'🥔', potato_cut:'🥔', potato_cooked:'🥔', burnt:'⬛', ticket:'📋',
+      dish_salad:'🥗', dish_burger:'🍔', dish_potofu:'🍲'
+    };
+    var CUTTABLE = { tomato:'tomato_cut', potato:'potato_cut' };
+    var COOKABLE = { meat:'meat_cooked', potato_cut:'potato_cooked' };
+    var GAME_TIME = 180;
+
+    /* 店のレイアウト */
+    var BOXES = [
+      { id:'box_tomato', x:20,  y:96,  w:78, h:62, item:'tomato', label:'トマト', col:'#e2483a' },
+      { id:'box_meat',   x:20,  y:190, w:78, h:62, item:'meat',   label:'肉',     col:'#c96f4a' },
+      { id:'box_potato', x:20,  y:284, w:78, h:62, item:'potato', label:'じゃが', col:'#d9a441' }
+    ];
+    var BOARDS = [ {x:132,y:96,w:86,h:62}, {x:132,y:190,w:86,h:62} ];
+    var STOVES = [ {x:132,y:284,w:86,h:62}, {x:248,y:284,w:86,h:62} ];
+    var PLATING = { x:248, y:96, w:110, h:62 };
+    var TRASH = { x:20, y:452, w:78, h:62 };
+    var COUNTER = { x:402, y:64, w:54, h:476 }; /* y64..540, 下は通り抜け口 */
+    var SLOTS = [0,1,2,3].map(function(i){ return { x:429, y:138 + i*108 }; });
+    var TABLES = [
+      { cx:618, cy:158 }, { cx:828, cy:158 },
+      { cx:618, cy:378 }, { cx:828, cy:378 }
+    ].map(function(t){ return { cx:t.cx, cy:t.cy, w:118, h:80, customer:null }; });
+    var REGISTER = { x:856, y:14, w:90, h:50 };
+    var DOOR = { x:888, y:614 };
+
+    var SOLIDS = [];
+    BOXES.forEach(function(b){ SOLIDS.push(b); });
+    BOARDS.forEach(function(b){ SOLIDS.push(b); });
+    STOVES.forEach(function(b){ SOLIDS.push(b); });
+    SOLIDS.push(PLATING); SOLIDS.push(TRASH); SOLIDS.push(COUNTER); SOLIDS.push(REGISTER);
+    TABLES.forEach(function(t){ SOLIDS.push({ x:t.cx-t.w/2, y:t.cy-t.h/2, w:t.w, h:t.h }); });
+
+    /* ---------- 状態 ---------- */
+    var mode = 'solo';           /* solo | host | guest */
+    var myRole = 'both';         /* kitchen | hall | both */
+    var hostRoleChoice = 'kitchen';
+    var S = null;                /* ホスト/ソロの権威状態 */
+    var view = null;             /* ゲストの描画用スナップショット */
+    var running = false;
+    var lastTs = 0;
+
+    function newState(){
+      return {
+        phase:'playing', timeLeft:GAME_TIME, elapsed:0,
+        sales:0, tips:0, served:0, angry:0, ordersTaken:0,
+        players:[
+          { x:300, y:520, vx:0, vy:0, dir:1, hold:null, role:'kitchen', name:'キッチン', walk:0 },
+          { x:700, y:520, vx:0, vy:0, dir:-1, hold:null, role:'hall', name:'ホール', walk:0 }
+        ],
+        customers:[], nextCustId:1, spawnT:1.2,
+        orders:[],                       /* キッチンの注文ボード（dish key） */
+        slots:[null,null,null,null],
+        boards: BOARDS.map(function(){ return { item:null, prog:0, done:false }; }),
+        stoves: STOVES.map(function(){ return { item:null, prog:0, stage:null, burnT:0 }; }),
+        msg:'', msgSeq:0, msgT:0,
+        guestIn:{ dx:0, dy:0, act:false }
+      };
+    }
+    function toast(msg){
+      S.msg = msg; S.msgSeq++; S.msgT = 3.2;
+    }
+
+    /* ---------- 描画用スナップショット ---------- */
+    function snapshot(){
+      return {
+        t:'snap', timeLeft:Math.max(0, Math.ceil(S.timeLeft)),
+        sales:S.sales, tips:S.tips, served:S.served, angry:S.angry, ordersTaken:S.ordersTaken,
+        players:S.players.map(function(p){ return { x:Math.round(p.x), y:Math.round(p.y), dir:p.dir, hold:p.hold, role:p.role, walk:p.walk }; }),
+        customers:S.customers.map(function(c){ return { x:Math.round(c.x), y:Math.round(c.y), state:c.state, dish:c.dish, pat:c.maxPat>0? +(c.pat/c.maxPat).toFixed(2):0, col:c.col, table:c.table }; }),
+        orders:S.orders.slice(),
+        slots:S.slots.slice(),
+        boards:S.boards.map(function(b){ return { item:b.item, prog:+b.prog.toFixed(2), done:b.done }; }),
+        stoves:S.stoves.map(function(s){ return { item:s.item, prog:+s.prog.toFixed(2), stage:s.stage, burnT:+s.burnT.toFixed(1) }; }),
+        msg:S.msg, msgSeq:S.msgSeq,
+        labels:S.players.map(function(p){
+          var a = findAction(p);
+          return a ? a.label : (p.hold ? '持っている：'+ITEM_NAME[p.hold.kind] : '');
+        })
+      };
+    }
+    function applySnap(snap){
+      var oldDisp = view ? view.disp : null;
+      var oldSeq = view ? view.msgSeq : 0;
+      view = snap;
+      view.disp = oldDisp || JSON.parse(JSON.stringify(snap));
+      if (snap.msgSeq !== oldSeq && snap.msg) showToast(snap.msg);
+    }
+
+    /* ---------- DOM ---------- */
+    function $(id){ return document.getElementById(id); }
+    var cv = $('game'), ctx = cv.getContext('2d');
+    function showScreen(id){
+      ['menuScr','gameScr','resultScr'].forEach(function(s){ $(s).classList.toggle('on', s===id); });
+      window.scrollTo(0,0);
+    }
+    var toastTimer = null;
+    function showToast(msg){
+      var el = $('toast'); el.textContent = msg; el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2600);
+    }
+    function clog(msg){
+      var el = $('commLog'); if (!el) return;
+      var d = new Date();
+      var ts = ('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);
+      el.textContent += '\n['+ts+'] '+msg;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    /* ちいさな効果音 */
+    var AC = null;
+    function beep(f, dur, type){
+      try{
+        if (!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+        if (AC.state==='suspended') AC.resume();
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = type||'square'; o.frequency.value = f||660;
+        g.gain.setValueAtTime(.06, AC.currentTime);
+        g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + (dur||.09));
+        o.connect(g); g.connect(AC.destination);
+        o.start(); o.stop(AC.currentTime + (dur||.09));
+      }catch(e){}
+    }
+
+    /* =========================================================
+       シミュレーション（ソロ＆ホストが実行）
+       ========================================================= */
+    function clampPlayer(p){
+      p.x = Math.max(20, Math.min(W-20, p.x));
+      p.y = Math.max(84, Math.min(H-20, p.y));
+      if (mode !== 'solo'){
+        if (p.role === 'kitchen') p.x = Math.min(p.x, COUNTER.x - 22);
+        if (p.role === 'hall')    p.x = Math.max(p.x, COUNTER.x + COUNTER.w + 22);
+      }
+    }
+    function collide(p){
+      for (var i=0;i<SOLIDS.length;i++){
+        var s = SOLIDS[i];
+        var nx = Math.max(s.x, Math.min(p.x, s.x+s.w));
+        var ny = Math.max(s.y, Math.min(p.y, s.y+s.h));
+        var dx = p.x-nx, dy = p.y-ny, d2 = dx*dx+dy*dy, r = 17;
+        if (d2 < r*r){
+          if (d2 === 0){ p.y = s.y - r; continue; }
+          var d = Math.sqrt(d2);
+          p.x = nx + dx/d*r; p.y = ny + dy/d*r;
+        }
+      }
+    }
+    function movePlayer(p, dx, dy, dt){
+      var len = Math.hypot(dx, dy);
+      if (len > 0.01){
+        dx/=len; dy/=len;
+        var sp = 205;
+        p.x += dx*sp*dt; p.y += dy*sp*dt;
+        if (Math.abs(dx) > .2) p.dir = dx>0?1:-1;
+        p.walk += dt*11;
+      }
+      clampPlayer(p); collide(p); clampPlayer(p);
+    }
+
+    var CUST_COLORS = ['#7fb069','#e8a2b4','#84a9c0','#d9a441','#b08968','#9b8bd0','#e07a5f','#6fb3a5'];
+    function freeTable(){
+      for (var i=0;i<TABLES.length;i++) if (!TABLES[i].customer) return i;
+      return -1;
+    }
+    function spawnCustomer(){
+      var ti = freeTable(); if (ti < 0) return;
+      var keys = Object.keys(DISHES);
+      var dish = keys[Math.floor(Math.random()*keys.length)];
+      var c = {
+        id:S.nextCustId++, table:ti, dish:dish,
+        x:DOOR.x, y:DOOR.y+16, state:'entering',
+        pat:80, maxPat:80, eatT:0,
+        col:CUST_COLORS[Math.floor(Math.random()*CUST_COLORS.length)],
+        seed:Math.random()*10
+      };
+      TABLES[ti].customer = c;
+      S.customers.push(c);
+    }
+    function removeCustomer(c){
+      var t = TABLES[c.table]; if (t && t.customer === c) t.customer = null;
+      /* 注文ボードからも消す */
+      var oi = S.orders.indexOf(c.dish);
+      if (oi >= 0 && (c.state==='ordered' || c.state==='waiting-order')) S.orders.splice(oi,1);
+      S.customers.splice(S.customers.indexOf(c), 1);
+    }
+    function updateCustomers(dt){
+      for (var i=S.customers.length-1;i>=0;i--){
+        var c = S.customers[i], t = TABLES[c.table];
+        var seatX = t.cx, seatY = t.cy + t.h/2 + 24;
+        if (c.state === 'entering'){
+          var dx = seatX-c.x, dy = seatY-c.y, d = Math.hypot(dx,dy);
+          if (d < 6){ c.state='waiting-order'; }
+          else { c.x += dx/d*95*dt; c.y += dy/d*95*dt; }
+        } else if (c.state === 'leaving'){
+          var dx2 = DOOR.x-c.x, dy2 = DOOR.y+16-c.y, d2 = Math.hypot(dx2,dy2);
+          if (d2 < 10){ S.customers.splice(i,1); continue; }
+          c.x += dx2/d2*110*dt; c.y += dy2/d2*110*dt;
+        } else if (c.state === 'eating'){
+          c.eatT -= dt;
+          if (c.eatT <= 0){ c.state='waiting-payment'; toast('🧾 お客さんが会計待ち！'); }
+        } else {
+          /* waiting-order / ordered / waiting-payment は辛抱が減る */
+          c.pat -= dt;
+          if (c.pat <= 0){
+            S.angry++; S.sales = Math.max(0, S.sales - 200);
+            toast('😡 お客さんが怒って帰った… -¥200');
+            beep(160, .25, 'sawtooth');
+            if (t.customer === c) t.customer = null;
+            var oi = S.orders.indexOf(c.dish);
+            if (oi >= 0) S.orders.splice(oi,1);
+            c.state='leaving';
+          }
+        }
+      }
+      /* スポーン */
+      if (S.timeLeft > 18){
+        S.spawnT -= dt;
+        if (S.spawnT <= 0){
+          spawnCustomer();
+          S.spawnT = 7 + Math.random()*6;
+        }
+      }
+    }
+    function updateStations(dt){
+      S.boards.forEach(function(b){
+        if (b.item && !b.done){ b.prog += dt/3; if (b.prog >= 1){ b.prog = 1; b.done = true; } }
+      });
+      S.stoves.forEach(function(s){
+        if (!s.item) return;
+        if (s.stage === 'cooking'){ s.prog += dt/4.2; if (s.prog >= 1){ s.prog = 1; s.stage='cooked'; s.burnT = 7; } }
+        else if (s.stage === 'cooked'){ s.burnT -= dt; if (s.burnT <= 0){ s.item='burnt'; s.stage='burnt'; toast('🔥 焦げた！ゴミ箱へ！'); beep(200,.2,'sawtooth'); } }
+      });
+    }
+
+    /* ---------- アクション判定 ---------- */
+    function holdKind(p){ return p.hold ? p.hold.kind : null; }
+    function dishOfItem(kind){ return kind && kind.indexOf('dish_')===0 ? kind.slice(5) : null; }
+
+    /* プレイヤーの近くで今できるアクションを1つ返す {label, run} */
+    function findAction(p){
+      var cands = [];
+      function add(x, y, range, label, run){ cands.push({ d:Math.hypot(p.x-x, p.y-y), range:range, label:label, run:run }); }
+
+      /* テーブル */
+      TABLES.forEach(function(t, ti){
+        var c = t.customer; if (!c) return;
+        if (c.state === 'waiting-order' && !p.hold){
+          add(t.cx, t.cy, 86, '📋 注文を取る', function(){
+            p.hold = { kind:'ticket', table:ti };
+            c.state = 'ordered'; S.ordersTaken++;
+            toast('📋 注文を受けた！カウンターへ伝えよう');
+            beep(880,.07);
+          });
+        }
+        if ((c.state === 'ordered') && dishOfItem(holdKind(p)) === c.dish){
+          add(t.cx, t.cy, 86, DISHES[c.dish].icon+' '+DISHES[c.dish].name+'を出す', function(){
+            p.hold = null; c.state='eating'; c.eatT = 5;
+            var oi = S.orders.indexOf(c.dish); if (oi>=0) S.orders.splice(oi,1);
+            toast('🍽 提供！食べ終わるのを待とう'); beep(990,.07);
+          });
+        }
+        if (c.state === 'waiting-payment' && !p.hold){
+          add(t.cx, t.cy, 86, '🧾 会計する', function(){
+            var d = DISHES[c.dish];
+            var ratio = c.pat / c.maxPat;
+            var tip = ratio > .5 ? Math.round(d.price*.3) : (ratio > .25 ? Math.round(d.price*.15) : 0);
+            S.sales += d.price + tip; S.tips += tip; S.served++;
+            if (t.customer === c) t.customer = null;
+            c.state = 'leaving';
+            toast('💰 ¥'+(d.price+tip).toLocaleString() + (tip? '（チップ¥'+tip+'！）':'') + ' いただきました！');
+            beep(1320,.12);
+          });
+        }
+      });
+
+      /* カウンターの受け渡し棚 */
+      SLOTS.forEach(function(sl, si){
+        if (p.hold && p.hold.kind === 'ticket' && !S.slots[si]){
+          add(sl.x, sl.y, 74, '📋 注文票を置く（伝える）', function(){
+            var key = DISHES_keyOfTicket(p.hold);
+            p.hold = null;
+            if (key){ S.orders.push(key); toast('📣 キッチンに注文が伝わった！'); }
+            else toast('💦 そのお客さんはもういない…');
+            beep(760,.07);
+          });
+        } else if (p.hold && dishOfItem(holdKind(p)) && !S.slots[si]){
+          add(sl.x, sl.y, 74, '🍽 料理をカウンターに置く', function(){
+            S.slots[si] = p.hold.kind; p.hold = null; beep(700,.06);
+          });
+        } else if (!p.hold && S.slots[si]){
+          add(sl.x, sl.y, 74, ITEM_ICON[S.slots[si]]+' '+ITEM_NAME[S.slots[si]]+'を取る', function(){
+            p.hold = { kind:S.slots[si] }; S.slots[si] = null; beep(700,.06);
+          });
+        }
+      });
+
+      /* 材料箱 */
+      BOXES.forEach(function(b){
+        if (!p.hold){
+          add(b.x+b.w/2, b.y+b.h/2, 72, ITEM_ICON[b.item]+' '+b.label+'を取る', function(){
+            p.hold = { kind:b.item }; beep(620,.05);
+          });
+        }
+      });
+      /* まな板 */
+      S.boards.forEach(function(bd, bi){
+        var b = BOARDS[bi], cx = b.x+b.w/2, cy = b.y+b.h/2;
+        if (!p.hold && bd.item && bd.done){
+          add(cx, cy, 72, ITEM_ICON[CUTTABLE[bd.item]||bd.item]+' 切れた'+ITEM_NAME[bd.item]+'を取る', function(){
+            p.hold = { kind:CUTTABLE[bd.item] }; bd.item=null; bd.prog=0; bd.done=false; beep(700,.06);
+          });
+        } else if (p.hold && CUTTABLE[p.hold.kind] && !bd.item){
+          add(cx, cy, 72, '🔪 まな板に置く（切る）', function(){
+            bd.item = p.hold.kind; bd.prog = 0; bd.done = false; p.hold = null; beep(500,.05);
+          });
+        }
+      });
+      /* コンロ */
+      S.stoves.forEach(function(sv, si2){
+        var s = STOVES[si2], cx = s.x+s.w/2, cy = s.y+s.h/2;
+        if (!p.hold && sv.item && sv.stage === 'cooked'){
+          add(cx, cy, 72, ITEM_ICON[COOKABLE[sv.item]||sv.item]+' できた！取る', function(){
+            p.hold = { kind:COOKABLE[sv.item] }; sv.item=null; sv.stage=null; sv.prog=0; beep(940,.08);
+          });
+        } else if (!p.hold && sv.item && sv.stage === 'burnt'){
+          add(cx, cy, 72, '⬛ 焦げたものを取る', function(){
+            p.hold = { kind:'burnt' }; sv.item=null; sv.stage=null; sv.prog=0; beep(300,.08);
+          });
+        } else if (p.hold && COOKABLE[p.hold.kind] && !sv.item){
+          add(cx, cy, 72, '🔥 コンロに置く（焼く/煮る）', function(){
+            sv.item = p.hold.kind; sv.stage='cooking'; sv.prog=0; p.hold=null; beep(440,.05);
+          });
+        }
+      });
+      /* 盛り付け台 */
+      (function(){
+        var cx = PLATING.x+PLATING.w/2, cy = PLATING.y+PLATING.h/2;
+        if (p.hold){
+          var dk = null;
+          Object.keys(DISHES).forEach(function(k){ if (DISHES[k].need === p.hold.kind) dk = k; });
+          if (dk){
+            add(cx, cy, 76, DISHES[dk].icon+' '+DISHES[dk].name+'に盛り付ける', function(){
+              p.hold = { kind:'dish_'+dk };
+              toast(DISHES[dk].icon+' '+DISHES[dk].name+'完成！カウンターへ'); beep(1180,.1);
+            });
+          }
+        }
+      })();
+      /* ゴミ箱 */
+      if (p.hold){
+        add(TRASH.x+TRASH.w/2, TRASH.y+TRASH.h/2, 72, '🗑 '+ITEM_NAME[p.hold.kind]+'を捨てる', function(){
+          p.hold = null; toast('🗑 捨てた'); beep(240,.07);
+        });
+      }
+
+      var best = null;
+      cands.forEach(function(c){ if (c.d <= c.range && (!best || c.d < best.d)) best = c; });
+      return best;
+    }
+    function DISHES_keyOfTicket(hold){
+      var c = TABLES[hold.table] && TABLES[hold.table].customer;
+      return (c && c.state === 'ordered') ? c.dish : null;
+    }
+
+    function startGame(){
+      S = newState();
+      if (mode === 'solo'){
+        S.players = [ { x:480, y:560, vx:0, vy:0, dir:1, hold:null, role:'both', name:'あなた', walk:0 } ];
+        myRole = 'both';
+      } else {
+        S.players[0].role = hostRoleChoice;
+        S.players[0].name = hostRoleChoice === 'kitchen' ? 'キッチン' : 'ホール';
+        S.players[1].role = hostRoleChoice === 'kitchen' ? 'hall' : 'kitchen';
+        S.players[1].name = S.players[1].role === 'kitchen' ? 'キッチン' : 'ホール';
+        S.players[0].x = S.players[0].role === 'kitchen' ? 300 : 700;
+        S.players[1].x = S.players[1].role === 'kitchen' ? 300 : 700;
+        myRole = hostRoleChoice;
+      }
+      TABLES.forEach(function(t){ t.customer = null; });
+      view = null;
+      running = true;
+      showScreen('gameScr');
+      updateRoleHud();
+      showToast('🔔 開店！お客さんが来るよ');
+      if (mode === 'host') broadcastSnap(true);
+    }
+    function endGame(){
+      running = false;
+      S.phase = 'ended';
+      showResults({ sales:S.sales, tips:S.tips, served:S.served, angry:S.angry, ordersTaken:S.ordersTaken });
+      if (mode === 'host') sendEnd();
+    }
+    function showResults(st){
+      $('resSales').textContent = '¥' + st.sales.toLocaleString();
+      $('resServed').textContent = st.served;
+      $('resTips').textContent = '¥' + st.tips.toLocaleString();
+      $('resAngry').textContent = st.angry;
+      $('resOrders').textContent = st.ordersTaken;
+      $('rankLine').textContent =
+        st.sales >= 12000 ? '🏆 伝説の繁盛店！！' :
+        st.sales >= 8000  ? '🌟 大繁盛！行列のできる店！' :
+        st.sales >= 4500  ? '😊 なかなかの人気店！' :
+        st.sales >= 2000  ? '🍳 まずまずのスタート' : '💦 次はもっと回そう…！';
+      $('hostResultBtns').style.display = (mode === 'guest') ? 'none' : 'block';
+      $('guestWait').style.display = (mode === 'guest') ? 'block' : 'none';
+      showScreen('resultScr');
+    }
+    function updateRoleHud(){
+      var label = mode==='solo' ? '👤 ひとり全役' : (myRole==='kitchen' ? '🍳 キッチン担当' : '🛎️ ホール担当');
+      $('hudRole').textContent = label;
+      $('netStat').textContent = mode==='solo' ? 'ソロ' : (mode==='host' ? 'ホスト' : 'ゲスト');
+      $('netDot').className = 'dot' + (mode==='solo' ? '' : ' ok');
+    }
+
+    function hostStep(dt){
+      /* 自分（players[0]） */
+      var me = S.players[0];
+      movePlayer(me, input.dx, input.dy, dt);
+      if (input.actEdge){ var a0 = findAction(me); if (a0) a0.run(); input.actEdge = false; }
+      /* ゲスト */
+      if (mode === 'host' && S.players[1]){
+        var g = S.players[1];
+        movePlayer(g, S.guestIn.dx, S.guestIn.dy, dt);
+        if (S.guestIn.act){ var a1 = findAction(g); if (a1) a1.run(); S.guestIn.act = false; }
+      }
+      updateCustomers(dt);
+      updateStations(dt);
+      S.elapsed += dt;
+      S.timeLeft = GAME_TIME - S.elapsed;
+      if (S.msgT > 0) S.msgT -= dt;
+      if (S.timeLeft <= 0) endGame();
+    }
+
+    /* =========================================================
+       描画（ちょい古め2D：太い輪郭＋ベタ塗り）
+       ========================================================= */
+    var INK = '#33241a';
+    function rr(x, y, w, h, r){
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+      ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r);
+      ctx.closePath();
+    }
+    function box(x, y, w, h, r, fill, lw){
+      rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
+      ctx.lineWidth = lw||3; ctx.strokeStyle = INK; ctx.stroke();
+    }
+    function txt(s, x, y, size, col, align, bold){
+      ctx.font = (bold===false?'700 ':'800 ') + size + 'px "M PLUS Rounded 1c", sans-serif';
+      ctx.textAlign = align||'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,250,238,.9)';
+      ctx.strokeText(s, x, y); ctx.fillStyle = col||INK; ctx.fillText(s, x, y);
+    }
+    function txtPlain(s, x, y, size, col, align){
+      ctx.font = '800 ' + size + 'px "M PLUS Rounded 1c", sans-serif';
+      ctx.textAlign = align||'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = col||INK; ctx.fillText(s, x, y);
+    }
+    function drawItemIcon(kind, x, y, size){
+      if (!kind) return;
+      ctx.font = size + 'px serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(ITEM_ICON[kind] || '❓', x, y);
+    }
+    function progressBar(x, y, w, ratio, col){
+      box(x-w/2, y, w, 9, 4, '#fff6e3', 2);
+      if (ratio > 0){
+        ctx.fillStyle = col;
+        var iw = Math.max(2, (w-4) * Math.min(1, ratio));
+        rr(x-w/2+2, y+2, iw, 5, 2); ctx.fill();
+      }
+    }
+
+    function drawStore(v){
+      /* 床 */
+      ctx.fillStyle = '#cfe0d8'; ctx.fillRect(0, 0, W, H);            /* キッチン床 */
+      ctx.fillStyle = '#e6c188'; ctx.fillRect(COUNTER.x+COUNTER.w, 0, W-(COUNTER.x+COUNTER.w), H); /* ホール床 */
+      ctx.strokeStyle = 'rgba(51,36,26,.10)'; ctx.lineWidth = 1;
+      for (var gx=0; gx<W; gx+=48){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,H); ctx.stroke(); }
+      for (var gy=0; gy<H; gy+=48){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+      /* ホールの絨毯 */
+      box(520, 250, 400, 210, 10, 'rgba(226,72,58,.16)', 2);
+
+      /* 注文ボード（キッチンの壁） */
+      box(10, 8, 382, 62, 8, '#4a3226', 3);
+      txtPlain('📋 注文ボード', 26, 26, 14, '#ffd9a0', 'left');
+      if (v.orders.length === 0) txtPlain('注文なし', 26, 52, 13, '#cbb894', 'left');
+      v.orders.slice(0, 7).forEach(function(k, i){
+        ctx.font = '24px serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+        ctx.fillText(DISHES[k].icon, 24 + i*50, 52);
+      });
+      if (v.orders.length > 7) txtPlain('+'+(v.orders.length-7), 24 + 7*50, 52, 14, '#ffd9a0', 'left');
+
+      /* 材料箱 */
+      BOXES.forEach(function(b){
+        box(b.x, b.y, b.w, b.h, 8, b.col);
+        ctx.font = '30px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(ITEM_ICON[b.item], b.x+b.w/2, b.y+24);
+        txtPlain(b.label+'箱', b.x+b.w/2, b.y+b.h-11, 12, '#fff');
+      });
+      /* まな板 */
+      BOARDS.forEach(function(b, i){
+        box(b.x, b.y, b.w, b.h, 8, '#deb887');
+        txtPlain('まな板', b.x+b.w/2, b.y+b.h-11, 12, INK);
+        var st = v.boards[i];
+        if (st.item){
+          drawItemIcon(st.item, b.x+b.w/2, b.y+24, 30);
+          if (!st.done) progressBar(b.x+b.w/2, b.y+b.h-24, 62, st.prog, '#2a9d8f');
+          else txtPlain('切れた！', b.x+b.w/2, b.y+b.h-24, 12, '#1d7a6d');
+        } else txtPlain('🔪', b.x+b.w/2, b.y+24, 22, INK);
+      });
+      /* コンロ */
+      STOVES.forEach(function(s, i){
+        box(s.x, s.y, s.w, s.h, 8, '#5b5b66');
+        ctx.fillStyle = '#33333c'; ctx.beginPath(); ctx.arc(s.x+s.w/2, s.y+24, 17, 0, 7); ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        txtPlain('コンロ', s.x+s.w/2, s.y+s.h-11, 12, '#fff');
+        var sv = v.stoves[i];
+        if (sv.item){
+          if (sv.stage === 'cooking'){
+            ctx.font = '20px serif'; ctx.textAlign='center'; ctx.fillText('🔥', s.x+s.w/2, s.y+10);
+            drawItemIcon(sv.item, s.x+s.w/2, s.y+24, 26);
+            progressBar(s.x+s.w/2, s.y+s.h-24, 62, sv.prog, '#e2483a');
+          } else if (sv.stage === 'cooked'){
+            drawItemIcon(COOKABLE[sv.item]||sv.item, s.x+s.w/2, s.y+24, 28);
+            progressBar(s.x+s.w/2, s.y+s.h-24, 62, Math.max(0, sv.burnT/7), sv.burnT<3 ? '#e2483a' : '#f2b33d');
+            if (sv.burnT < 3) txtPlain('焦げる！', s.x+s.w/2, s.y+6, 12, '#ff6b5e');
+          } else {
+            drawItemIcon('burnt', s.x+s.w/2, s.y+24, 26);
+            txtPlain('焦げ…', s.x+s.w/2, s.y+s.h-24, 12, '#ff9d94');
+          }
+        }
+      });
+      /* 盛り付け台 */
+      box(PLATING.x, PLATING.y, PLATING.w, PLATING.h, 8, '#fdfdf8');
+      ctx.font = '26px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🍽️', PLATING.x+PLATING.w/2, PLATING.y+24);
+      txtPlain('盛り付け台', PLATING.x+PLATING.w/2, PLATING.y+PLATING.h-11, 12, INK);
+      /* ゴミ箱 */
+      box(TRASH.x, TRASH.y, TRASH.w, TRASH.h, 8, '#7a7f87');
+      ctx.font = '28px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🗑️', TRASH.x+TRASH.w/2, TRASH.y+26);
+      txtPlain('ゴミ箱', TRASH.x+TRASH.w/2, TRASH.y+TRASH.h-11, 12, '#fff');
+
+      /* カウンター */
+      box(COUNTER.x, COUNTER.y, COUNTER.w, COUNTER.h, 6, '#a9713f');
+      box(COUNTER.x-5, COUNTER.y, COUNTER.w+10, 16, 6, '#8a5a3b');
+      txtPlain('受', COUNTER.x+COUNTER.w/2, COUNTER.y+34, 13, '#ffe9bd');
+      txtPlain('渡', COUNTER.x+COUNTER.w/2, COUNTER.y+52, 13, '#ffe9bd');
+      SLOTS.forEach(function(sl, i){
+        box(sl.x-23, sl.y-23, 46, 46, 8, '#d9b380', 2);
+        if (v.slots[i]) drawItemIcon(v.slots[i], sl.x, sl.y, 30);
+      });
+      txtPlain('▼ 通り抜け口 ▼', 429, 586, 13, 'rgba(51,36,26,.55)');
+
+      /* レジ＆入口 */
+      box(REGISTER.x, REGISTER.y, REGISTER.w, REGISTER.h, 8, '#4a3226');
+      txtPlain('💰レジ', REGISTER.x+REGISTER.w/2, REGISTER.y+18, 14, '#ffd9a0');
+      txtPlain('¥'+v.sales.toLocaleString(), REGISTER.x+REGISTER.w/2, REGISTER.y+40, 13, '#fff');
+      box(DOOR.x-58, DOOR.y-8, 116, 34, 6, '#8a5a3b');
+      txtPlain('🚪 入口', DOOR.x, DOOR.y+9, 14, '#ffe9bd');
+
+      /* テーブル＆お客さん */
+      TABLES.forEach(function(t, ti){
+        /* 椅子 */
+        box(t.cx-14, t.cy+t.h/2+6, 28, 16, 5, '#8a5a3b', 2);
+        box(t.cx-52, t.cy-12, 16, 24, 5, '#8a5a3b', 2);
+        box(t.cx+36, t.cy-12, 16, 24, 5, '#8a5a3b', 2);
+        /* 机 */
+        box(t.cx-t.w/2, t.cy-t.h/2, t.w, t.h, 10, '#b57e4e');
+        box(t.cx-t.w/2+8, t.cy-t.h/2+8, t.w-16, t.h-16, 8, '#c98f57', 2);
+        txtPlain((ti+1)+'番', t.cx, t.cy, 13, 'rgba(255,246,227,.85)');
+      });
+      v.customers.forEach(function(c){ drawCustomer(c); });
+      v.players.forEach(function(p, i){ drawPlayer(p, i); });
+    }
+
+    function drawCustomer(c){
+      var t = TABLES[c.table];
+      var bounce = (c.state==='entering'||c.state==='leaving') ? Math.abs(Math.sin(performance.now()/110 + c.x*.05))*3 : 0;
+      var y = c.y - bounce;
+      /* 体 */
+      ctx.beginPath(); ctx.arc(c.x, y, 16, 0, 7);
+      ctx.fillStyle = c.col; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+      /* 顔 */
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(c.x-5, y-2, 2.2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(c.x+5, y-2, 2.2, 0, 7); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.beginPath();
+      if (c.state === 'leaving' && c.pat <= 0){ ctx.arc(c.x, y+8, 5, 3.4, 6.0); }
+      else if (c.state === 'waiting-payment'){ ctx.arc(c.x, y+3, 6, .3, 2.8); }
+      else { ctx.arc(c.x, y+3, 5, .3, 2.8); }
+      ctx.stroke();
+
+      if (c.state === 'entering' || c.state === 'leaving') return;
+      /* 注文バブル */
+      var bx = c.x, by = y - 52;
+      var angry = c.pat <= 0;
+      box(bx-26, by-20, 52, 40, 10, angry ? '#ffd7d2' : '#fffdf6', 3);
+      ctx.beginPath(); ctx.moveTo(bx-6, by+19); ctx.lineTo(bx+6, by+19); ctx.lineTo(bx, by+28); ctx.closePath();
+      ctx.fillStyle = angry ? '#ffd7d2' : '#fffdf6'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+      if (c.state === 'eating'){
+        txtPlain('😋', bx, by, 22, INK);
+      } else if (c.state === 'waiting-payment'){
+        txtPlain('🧾💰', bx, by, 17, INK);
+      } else if (c.state === 'waiting-order'){
+        ctx.font = '24px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(DISHES[c.dish].icon, bx, by-3);
+        txtPlain('注文まだ', bx, by+13, 9.5, '#b93327');
+      } else {
+        ctx.font = '24px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(DISHES[c.dish].icon, bx, by);
+      }
+      /* 辛抱バー */
+      if (c.state !== 'eating'){
+        var ratio = Math.max(0, c.pat);
+        progressBar(bx, by-30, 52, ratio, ratio > .5 ? '#43c465' : (ratio > .25 ? '#f2b33d' : '#e2483a'));
+      }
+      void t;
+    }
+
+    function drawPlayer(p, idx){
+      var bounce = Math.abs(Math.sin(p.walk||0)) * 3;
+      var y = p.y - bounce;
+      var isMe = (mode !== 'guest' && idx === 0) || (mode === 'guest' && idx === 1);
+      /* 影 */
+      ctx.fillStyle = 'rgba(51,36,26,.25)';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y+15, 15, 5, 0, 0, 7); ctx.fill();
+      /* 体 */
+      var bodyCol = p.role === 'kitchen' ? '#f4f1ea' : (p.role === 'hall' ? '#3f6fb5' : '#43aa6d');
+      ctx.beginPath(); ctx.arc(p.x, y, 17, 0, 7);
+      ctx.fillStyle = bodyCol; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+      /* 顔 */
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(p.x-5.5, y-1, 2.3, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x+5.5, y-1, 2.3, 0, 7); ctx.fill();
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, y+4, 5, .3, 2.8); ctx.stroke();
+      /* 帽子/髪 */
+      if (p.role === 'kitchen'){
+        box(p.x-13, y-24+bounce*0, 26, 12, 5, '#fff');
+        box(p.x-9, y-31, 18, 9, 4, '#fff');
+      } else if (p.role === 'hall'){
+        ctx.fillStyle = '#33241a';
+        ctx.beginPath(); ctx.arc(p.x, y-9, 12, Math.PI, 0); ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+      } else {
+        box(p.x-13, y-22, 26, 9, 4, '#e2483a');
+      }
+      /* 名前 */
+      txtPlain((isMe?'▶ ':'') + (p.role==='kitchen'?'キッチン':p.role==='hall'?'ホール':'あなた'), p.x, y+30, 11.5, isMe ? '#b93327' : INK);
+      /* 持っているもの */
+      if (p.hold){
+        var hx = p.x + p.dir*20, hy = y - 6;
+        box(hx-15, hy-15, 30, 30, 8, '#fffdf6', 2.5);
+        if (p.hold.kind === 'ticket') txtPlain('📋', hx, hy, 17, INK);
+        else drawItemIcon(p.hold.kind, hx, hy, 20);
+      }
+    }
+
+    function render(dt){
+      var v = (mode === 'guest') ? view : (S ? snapshot() : null);
+      if (!v) return;
+      /* ゲストは表示位置をなめらかに補間 */
+      if (mode === 'guest' && view && view.disp){
+        var d = view.disp, k = 1 - Math.exp(-dt*14);
+        ['players','customers'].forEach(function(key){
+          if (!d[key]) d[key] = [];
+          v[key].forEach(function(o, i){
+            if (!d[key][i]) { d[key][i] = JSON.parse(JSON.stringify(o)); return; }
+            d[key][i].x += (o.x - d[key][i].x) * k;
+            d[key][i].y += (o.y - d[key][i].y) * k;
+            var keepX = d[key][i].x, keepY = d[key][i].y;
+            Object.keys(o).forEach(function(kk){ d[key][i][kk] = o[kk]; });
+            d[key][i].x = keepX; d[key][i].y = keepY;
+          });
+          d[key].length = v[key].length;
+        });
+        ['slots','orders','boards','stoves','labels'].forEach(function(key){ d[key] = v[key]; });
+        d.sales = v.sales; d.timeLeft = v.timeLeft; d.served = v.served;
+        v = d;
+      }
+      ctx.clearRect(0, 0, W, H);
+      drawStore(v);
+      /* HUD */
+      var tl = Math.max(0, v.timeLeft);
+      var timeEl = $('hudTime');
+      timeEl.textContent = Math.floor(tl/60) + ':' + ('0'+(tl%60)).slice(-2);
+      timeEl.style.color = tl <= 30 ? '#e2483a' : '';
+      $('hudSales').textContent = '¥' + v.sales.toLocaleString();
+      $('hudServed').textContent = v.served;
+      updatePrompt(v);
+    }
+
+    /* 状況で変わるアクション表示 */
+    var curLabel = '__init__';
+    function updatePrompt(v){
+      var idx = (mode === 'guest') ? 1 : 0;
+      var label = (v.labels && v.labels[idx]) ? v.labels[idx] : '';
+      if (label === curLabel) return;
+      curLabel = label;
+      var keyEl = document.querySelector('#promptBar .key');
+      keyEl.textContent = (mode === 'guest' || document.body.classList.contains('touch')) ? 'ボタン' : 'SPACE';
+      var txtEl = $('promptTxt');
+      var actBtn = $('actBtn');
+      if (label){
+        txtEl.textContent = label;
+        actBtn.innerHTML = label.replace(/^[^\s]+\s/, '') + '<small>ACTION</small>';
+      } else {
+        txtEl.textContent = 'お客さんの注文を見て動こう！';
+        actBtn.innerHTML = 'アクション<small>ACTION</small>';
+      }
+    }
+
+    /* =========================================================
+       入力（キーボード＋バーチャルスティック）
+       ========================================================= */
+    var input = { dx:0, dy:0, actEdge:false };
+    var keys = {};
+    var stickVec = { x:0, y:0 };
+    function readKeys(){
+      var dx = 0, dy = 0;
+      if (keys['arrowleft']||keys['a']) dx -= 1;
+      if (keys['arrowright']||keys['d']) dx += 1;
+      if (keys['arrowup']||keys['w']) dy -= 1;
+      if (keys['arrowdown']||keys['s']) dy += 1;
+      if (dx === 0 && dy === 0){ dx = stickVec.x; dy = stickVec.y; }
+      input.dx = dx; input.dy = dy;
+    }
+    window.addEventListener('keydown', function(e){
+      var k = e.key.toLowerCase();
+      if (['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k) >= 0) e.preventDefault();
+      keys[k === ' ' ? 'space' : k] = true;
+      if ((k === ' ' || k === 'e') && !e.repeat) pressAction();
+      readKeys();
+    });
+    window.addEventListener('keyup', function(e){
+      var k = e.key.toLowerCase();
+      keys[k === ' ' ? 'space' : k] = false;
+      readKeys();
+    });
+    function pressAction(){
+      if (!running) return;
+      if (mode === 'guest'){ sendGuestInput(true); }
+      else input.actEdge = true;
+    }
+    /* スティック */
+    (function(){
+      var base = $('stickBase'), knob = $('stickKnob'), pid = null;
+      function setKnob(dx, dy){ knob.style.transform = 'translate(calc(-50% + '+dx+'px), calc(-50% + '+dy+'px))'; }
+      base.addEventListener('pointerdown', function(e){
+        pid = e.pointerId; try{ base.setPointerCapture(pid); }catch(err){}
+        document.body.classList.add('touch');
+        move(e);
+      });
+      base.addEventListener('pointermove', function(e){ if (e.pointerId === pid) move(e); });
+      function move(e){
+        var r = base.getBoundingClientRect();
+        var dx = e.clientX - (r.left + r.width/2), dy = e.clientY - (r.top + r.height/2);
+        var d = Math.hypot(dx, dy), max = 40;
+        if (d > max){ dx = dx/d*max; dy = dy/d*max; }
+        setKnob(dx, dy);
+        stickVec.x = dx/max; stickVec.y = dy/max;
+        if (Math.hypot(stickVec.x, stickVec.y) < .18){ stickVec.x = 0; stickVec.y = 0; }
+        readKeys();
+      }
+      function end(e){
+        if (e.pointerId !== pid) return;
+        pid = null; stickVec.x = 0; stickVec.y = 0; setKnob(0,0); readKeys();
+      }
+      base.addEventListener('pointerup', end);
+      base.addEventListener('pointercancel', end);
+      $('actBtn').addEventListener('pointerdown', function(e){ e.preventDefault(); pressAction(); });
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+      window.addEventListener('touchstart', function(){ document.body.classList.add('touch'); }, { once:true, passive:true });
+    })();
+
+    /* =========================================================
+       オンライン（PeerJS・ホスト権威型）
+       ========================================================= */
+    var peer = null, conn = null, connOpen = false;
+    var startSeq = 0, startAcked = true, startResendTimer = null;
+    var endSeq = 0, endAcked = true, endResendTimer = null;
+    var snapTimer = null, guestSendTimer = null;
+    var iceConfig = { iceServers:[
+      { urls:'stun:stun.l.google.com:19302' },
+      { urls:'turn:openrelay.metered.ca:80', username:'openrelayproject', credential:'openrelayproject' },
+      { urls:'turn:openrelay.metered.ca:443', username:'openrelayproject', credential:'openrelayproject' },
+      { urls:'turn:openrelay.metered.ca:443?transport=tcp', username:'openrelayproject', credential:'openrelayproject' }
+    ]};
+    function makeCode(){
+      var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
+      for (var i=0;i<4;i++) s += chars[Math.floor(Math.random()*chars.length)];
+      return s;
+    }
+    function watchIce(c, tag){
+      try{
+        var pc = c.peerConnection;
+        if (pc) pc.oniceconnectionstatechange = function(){
+          clog(tag+' ICE: '+pc.iceConnectionState);
+          if (pc.iceConnectionState === 'disconnected') clog('⚠ 一時的な揺れ。切断扱いにはしないよ');
+        };
+      }catch(e){}
+    }
+    function cleanupPeer(){
+      if (snapTimer) clearInterval(snapTimer);
+      if (guestSendTimer) clearInterval(guestSendTimer);
+      if (startResendTimer) clearInterval(startResendTimer);
+      if (endResendTimer) clearInterval(endResendTimer);
+      snapTimer = guestSendTimer = startResendTimer = endResendTimer = null;
+      try{ if (conn) conn.close(); }catch(e){}
+      try{ if (peer) peer.destroy(); }catch(e){}
+      peer = null; conn = null; connOpen = false;
+    }
+    function send(o){ if (conn && connOpen){ try{ conn.send(o); }catch(e){} } }
+
+    function broadcastSnap(){
+      if (mode !== 'host' || !S) return;
+      send(snapshot());
+    }
+    function startSnapLoop(){
+      if (snapTimer) clearInterval(snapTimer);
+      snapTimer = setInterval(function(){ if (running) broadcastSnap(); }, 100);
+    }
+    function sendStart(){
+      startSeq++; startAcked = false;
+      send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, v:VER });
+      clog('開始信号を送信（seq '+startSeq+'）… ack待ち');
+      if (startResendTimer) clearInterval(startResendTimer);
+      startResendTimer = setInterval(function(){
+        if (startAcked){ clearInterval(startResendTimer); startResendTimer = null; return; }
+        send({ t:'start', seq:startSeq, hostRole:hostRoleChoice, v:VER });
+        clog('開始信号を再送（seq '+startSeq+'）');
+      }, 3000);
+    }
+    function sendEnd(){
+      endSeq++; endAcked = false;
+      var st = { sales:S.sales, tips:S.tips, served:S.served, angry:S.angry, ordersTaken:S.ordersTaken };
+      send({ t:'end', seq:endSeq, stats:st });
+      if (endResendTimer) clearInterval(endResendTimer);
+      endResendTimer = setInterval(function(){
+        if (endAcked){ clearInterval(endResendTimer); endResendTimer = null; return; }
+        send({ t:'end', seq:endSeq, stats:st });
+      }, 3000);
+    }
+    function sendGuestInput(act){
+      readKeys();
+      send({ t:'in', dx:+input.dx.toFixed(2), dy:+input.dy.toFixed(2), act:!!act });
+    }
+
+    function hostStart(){
+      if (typeof Peer === 'undefined'){ $('hostStatus').textContent = '通信ライブラリを読めなかった…ネットを確認して再読み込みしてね'; return; }
+      cleanupPeer();
+      mode = 'host';
+      var code = makeCode();
+      $('hostPanel').style.display = 'block';
+      $('roomCodeView').textContent = code;
+      $('hostStatus').textContent = '部屋を作成中…';
+      $('hostDot').className = 'dot wait';
+      peer = new Peer(PEER_PREFIX + code.toLowerCase(), { config: iceConfig, debug: 0 });
+      peer.on('open', function(){
+        $('hostStatus').textContent = '相手の接続を待ってるよ（コードを教えてね）';
+        clog('部屋を作成：コード '+code);
+      });
+      peer.on('connection', function(c){
+        if (conn && connOpen){ clog('別の接続が来たので無視'); return; }
+        conn = c;
+        c.on('open', function(){
+          connOpen = true;
+          clog('ゲストが接続！');
+          send({ t:'hello', v:VER });
+          $('hostStatus').textContent = '接続OK！役割を確認して開始しよう';
+          $('hostDot').className = 'dot ok';
+          $('startBtn').disabled = false;
+          watchIce(c, 'host');
+        });
+        c.on('data', onHostData);
+        c.on('close', function(){
+          connOpen = false; clog('ゲストが切断した');
+          $('hostStatus').textContent = '相手が切断した…';
+          $('hostDot').className = 'dot wait';
+          $('startBtn').disabled = true;
+          if (running){ running = false; showToast('⚠ 相手が切断しました'); }
+        });
+        c.on('error', function(e){ clog('接続エラー（軽微）: '+e); });
+      });
+      peer.on('error', function(e){
+        clog('Peerエラー: '+e.type);
+        if (e.type === 'unavailable-id'){ $('hostStatus').textContent = 'コードが被った…もう一度「部屋を作る」を押してね'; }
+      });
+    }
+    function onHostData(d){
+      if (!d || !d.t) return;
+      if (d.t === 'hello'){
+        clog('相手のバージョン: '+d.v);
+        if (d.v !== VER) clog('⚠ バージョン違い！両方とも最新を開き直してね');
+      }
+      else if (d.t === 'ack' && d.seq === startSeq){ startAcked = true; clog('開始ack受信 ✔'); }
+      else if (d.t === 'ackEnd' && d.seq === endSeq){ endAcked = true; }
+      else if (d.t === 'in' && S && running){
+        S.guestIn.dx = d.dx; S.guestIn.dy = d.dy;
+        if (d.act) S.guestIn.act = true;
+      }
+      else if (d.t === 'resendPlease'){ broadcastSnap(); clog('スナップショット再送リクエストに応答'); }
+    }
+
+    function guestJoin(){
+      if (typeof Peer === 'undefined'){ $('guestStatus').textContent = '通信ライブラリを読めなかった…再読み込みしてね'; return; }
+      var code = ($('codeInput').value || '').trim().toUpperCase();
+      if (code.length !== 4){ $('guestStatus').textContent = '4文字のコードを入れてね'; return; }
+      cleanupPeer();
+      mode = 'guest';
+      $('guestStatus').textContent = '接続中…';
+      $('guestDot').className = 'dot wait';
+      clog('部屋 '+code+' に接続を試みる…');
+      peer = new Peer({ config: iceConfig, debug: 0 });
+      peer.on('open', function(){
+        conn = peer.connect(PEER_PREFIX + code.toLowerCase(), { reliable:true });
+        conn.on('open', function(){
+          connOpen = true;
+          clog('ホストに接続！');
+          send({ t:'hello', v:VER });
+          $('guestStatus').textContent = '接続OK！ホストの開始を待ってるよ';
+          $('guestDot').className = 'dot ok';
+          watchIce(conn, 'guest');
+          if (guestSendTimer) clearInterval(guestSendTimer);
+          guestSendTimer = setInterval(function(){ if (running) sendGuestInput(false); }, 90);
+        });
+        conn.on('data', onGuestData);
+        conn.on('close', function(){
+          connOpen = false; clog('ホストが切断した');
+          $('guestStatus').textContent = 'ホストが切断した…';
+          $('guestDot').className = 'dot';
+          if (running){ running = false; showToast('⚠ ホストが切断しました'); }
+        });
+        conn.on('error', function(e){ clog('接続エラー（軽微）: '+e); });
+      });
+      peer.on('error', function(e){
+        clog('Peerエラー: '+e.type);
+        if (e.type === 'peer-unavailable'){ $('guestStatus').textContent = 'そのコードの部屋が見つからない…コードを確認してね'; $('guestDot').className = 'dot'; }
+      });
+    }
+    var guestStartedSeq = 0;
+    function onGuestData(d){
+      if (!d || !d.t) return;
+      if (d.t === 'hello'){
+        clog('ホストのバージョン: '+d.v);
+        if (d.v !== VER) clog('⚠ バージョン違い！両方とも最新を開き直してね');
+      }
+      else if (d.t === 'start'){
+        send({ t:'ack', seq:d.seq });
+        if (d.seq !== guestStartedSeq){
+          guestStartedSeq = d.seq;
+          hostRoleChoice = d.hostRole;
+          myRole = (d.hostRole === 'kitchen') ? 'hall' : 'kitchen';
+          clog('ゲーム開始！わたしは'+(myRole==='kitchen'?'キッチン':'ホール')+'担当');
+          view = null;
+          running = true;
+          showScreen('gameScr');
+          updateRoleHud();
+          showToast('🔔 開店！');
+          send({ t:'resendPlease' });
+        }
+      }
+      else if (d.t === 'snap'){
+        if (running) applySnap(d);
+      }
+      else if (d.t === 'end'){
+        send({ t:'ackEnd', seq:d.seq });
+        if (running){
+          running = false;
+          showResults(d.stats);
+          clog('営業終了（結果を受信）');
+        }
+      }
+    }
+
+    /* =========================================================
+       メインループ＆UI配線
+       ========================================================= */
+    function frame(ts){
+      requestAnimationFrame(frame);
+      var dt = Math.min(.05, (ts - lastTs)/1000 || 0);
+      lastTs = ts;
+      if (running && mode !== 'guest'){
+        hostStep(dt);
+        if (S && S.msgSeq !== frame._lastMsgSeq){
+          frame._lastMsgSeq = S.msgSeq;
+          if (S.msg) showToast(S.msg);
+        }
+      }
+      if ($('gameScr').classList.contains('on')) render(dt);
+    }
+    requestAnimationFrame(frame);
+
+    $('soloBtn').addEventListener('click', function(){ cleanupPeer(); mode = 'solo'; startGame(); });
+    $('hostBtn').addEventListener('click', hostStart);
+    $('joinBtn').addEventListener('click', guestJoin);
+    $('startBtn').addEventListener('click', function(){
+      if (!connOpen) return;
+      startGame();
+      startSnapLoop();
+      sendStart();
+    });
+    $('againBtn').addEventListener('click', function(){
+      if (mode === 'host'){ startGame(); startSnapLoop(); sendStart(); }
+      else startGame();
+    });
+    $('toMenuBtn').addEventListener('click', function(){ running = false; showScreen('menuScr'); });
+    $('quitBtn').addEventListener('click', function(){
+      running = false;
+      if (mode === 'host' && S){ showResults({ sales:S.sales, tips:S.tips, served:S.served, angry:S.angry, ordersTaken:S.ordersTaken }); }
+      else showScreen('menuScr');
+    });
+    $('roleKitchen').addEventListener('click', function(){
+      hostRoleChoice = 'kitchen';
+      $('roleKitchen').classList.add('sel'); $('roleHall').classList.remove('sel');
+    });
+    $('roleHall').addEventListener('click', function(){
+      hostRoleChoice = 'hall';
+      $('roleHall').classList.add('sel'); $('roleKitchen').classList.remove('sel');
+    });
+    $('codeInput').addEventListener('input', function(){
+      this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    });
+</script>
+  </body>
+</html>
