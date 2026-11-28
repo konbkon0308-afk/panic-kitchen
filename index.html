@@ -263,7 +263,7 @@
 
     <!-- ===== メニュー ===== -->
     <section id="menuScr" class="screen on">
-      <div class="ver-banner">バージョン 8</div>
+      <div class="ver-banner">バージョン 10</div>
       <h1 class="title">PANIC<br />KITCHEN</h1>
       <p class="subtitle">パニックキッチン 〜 ファストフード編！注文とって、作って、運んで、会計！ 〜</p>
 
@@ -277,6 +277,7 @@
           ゲーム中のレシピは<b>📖レシピボタン</b>を押したときだけ出るよ（普段は隠れてる）。ボタンは<b>画面の右側にいつも固定</b>で出ていて、もう一度押すか✖で閉じられるよ。<b>注文ごとの手順チェックリスト</b>は注文がある時だけ画面の端に小さく出るから、迷ったら見てね。店は広いから、動くと画面がついてくるよ。<br />
           設備は正面からだけじゃなく<b>横（左右）からでも操作できる</b>よ。隣に立てばOK！<br />
           分担モードでも<b>カウンターを越えて相手の側に手伝いに行ける</b>よ。キッチン担当が注文を取りに行ったり、ホール担当が調理を手伝ったり自由自在（役割表示は「最初の担当」の目安だよ）。お互いワンオペ回避！<br />
+          1人プレイでも<b>🤖BOTと協力</b>が選べるよ。自分の担当（キッチン／ホール）を選ぶと、もう一方をBOT店員／BOTコックが担当して一緒に店を回してくれるよ。<br />
           キッチンには<b>📦置き台（6マス）</b>があるよ。切った材料・焼けたパティ・完成した料理を置いておけて、あとで取れば<b>工程の続きから再開</b>できるよ。パス（受け渡し口）も6つに増えたよ。<br />
           焼きすぎ・揚げすぎは<b>焦げてゴミ箱行き</b>！料理を運んで、食べ終わったら<b>会計</b>。早いとチップ付き💰<br />
           <b>制限時間3分</b>で売上を競う協力ゲーム！
@@ -312,14 +313,20 @@
           <button id="diffHard">🔥 ハード<small>メニュー増量＋辛抱短め</small></button>
         </div>
         <h2 style="margin-top:14px">👤 ひとりでプレイ</h2>
-        <p>1キャラでキッチンもホールも全部回す、てんてこまいモード。</p>
-        <button class="btn red" id="soloBtn">▶ 1人でプレイ開始</button>
+        <p>「ひとり全役」か、「🤖BOTと協力」を選べるよ。BOTと協力では、自分の担当（キッチン／ホール）を選ぶと、もう一方をBOTが担当して一緒に店を回してくれるよ！</p>
+        <div class="role-btns" id="soloModeBtns">
+          <button id="soloNone" class="sel">👤 ひとり全役</button>
+          <button id="soloKitchen">🤖 BOTと協力<br />キッチン担当</button>
+          <button id="soloHall">🤖 BOTと協力<br />ホール担当</button>
+        </div>
+        <p class="howto" id="soloModeDesc" style="margin-top:2px">👤 ひとり全役：1キャラでキッチンもホールも全部回す、てんてこまいモード。</p>
+        <button class="btn red" id="soloBtn">▶ 1人でプレイ開始（ひとり全役）</button>
       </div>
 
       <div class="card">
         <h2>👥 2人でオンライン</h2>
-        <p>部屋を作る人が<b>役割モード</b>と難易度を選ぶよ。キッチン2人／ホール2人では、空いた側を<b>BOT店員</b>が自動で回してくれる！</p>
-        <p style="font-weight:800;margin:10px 0 2px">🎭 役割モード（ホストが選ぶ）</p>
+        <p>役割モードは<b>部屋を作る人（ホスト）</b>の設定で決まるよ。<b>ゲストがタップするとホストにリクエストが届いて</b>、そのモードで始まるよ！キッチン2人／ホール2人では、空いた側を<b>BOT店員</b>が自動で回してくれる！</p>
+        <p style="font-weight:800;margin:10px 0 2px">🎭 役割モード（ゲストはタップでリクエスト）</p>
         <div class="role-btns" id="roleModeBtns">
           <button id="rmSplit" class="sel">🤝 分担</button>
           <button id="rmKitchen2">🍳 キッチン2人</button>
@@ -345,7 +352,7 @@
         <p class="status"><span class="dot" id="guestDot"></span><span id="guestStatus">まだ入ってないよ</span></p>
         <div class="log" id="commLog">通信ログ：ここに接続の様子が出るよ</div>
       </div>
-      <p class="ver-mini">PANIC KITCHEN バージョン 8</p>
+      <p class="ver-mini">PANIC KITCHEN バージョン 10</p>
     </section>
 
     <!-- ===== ゲーム ===== -->
@@ -405,8 +412,24 @@
     <script>
     'use strict';
     /* =========================================================
-       PANIC KITCHEN バージョン8
+       PANIC KITCHEN バージョン10
+       v10：オンラインのBOT協力が「機能しなかった」問題を修正。
+       原因は、ゲスト側の画面で役割モード（キッチン2人／ホール2人）を
+       タップしても、その選択がホストに一切伝わらず、初期設定の
+       「分担」のまま始まってBOTが出てこなかったこと（ボタンは
+       光るので選べたように見えた）。ゲストのタップをホストへの
+       リクエストとして送信し、ホストが適用して両画面に確認表示
+       するようにした。あわせてBOTの見守りタイマー（仕事があるのに
+       7秒間なにも進まなければ一度待機位置に戻って仕切り直す）を
+       追加し、キッチン2人時の2人目の出現位置が置き台と重なって
+       いたのも修正。
        上から見下ろす2D（Canvas）／広いマップ＋カメラスクロール
+       v9：1人プレイに「🤖BOTと協力」モードを追加。自分の担当
+       （キッチン／ホール）を選ぶと、もう一方をBOT店員／BOTコックが
+       担当して一緒に店を回す（BOTの挙動はオンライン役割モードと共通）。
+       従来の「ひとり全役」もそのまま選べる。
+       あわせてBOT店員の到着判定を厳しくし、テーブル／カウンターの
+       操作範囲に確実に入ってから動くようにした（届かず固まる対策）
        v8：📖レシピボタンを画面右側に常時固定しトグル開閉を確実に／
        設備のインタラクト判定を「設備の矩形への距離」に変え、
        正面だけでなく横（左右）からでも操作できるように／
@@ -424,8 +447,8 @@
        レシピはボタンで開くオーバーレイ表示／アバター着せ替え対応
        ソロ＝ローカル完結 / オンライン＝ホスト権威型 PeerJS
        ========================================================= */
-    var VER = '8';
-    var PEER_PREFIX = 'pk-v8-';
+    var VER = '10';
+    var PEER_PREFIX = 'pk-v10-';
 
     /* ---------- 料理定義 ---------- */
     /* recipe: 組み立て台で合わせる材料（null=組み立て不要） */
@@ -578,6 +601,7 @@
     var myRole = 'both';         /* kitchen | hall | both */
     var hostRoleChoice = 'kitchen';
     var roleModeChoice = 'split';   /* split | kitchen2 | hall2（ホストが選ぶ役割モード） */
+    var soloBotChoice = 'none';     /* none | kitchen | hall（1人プレイ：BOTと協力するときの自分の担当） */
     var curRoleMode = 'split';      /* 進行中の役割モード */
     var difficultyChoice = 'normal';  /* メニューで選んだ難易度 */
     var curDifficulty = 'normal';     /* 進行中の難易度 */
@@ -1153,14 +1177,28 @@
       curDifficulty = (mode === 'guest') ? curDifficulty : difficultyChoice;
       S = newState(curDifficulty);
       if (mode === 'solo'){
-        S.players = [ { x:560, y:980, vx:0, vy:0, dir:1, hold:null, role:'both', name:'あなた', walk:0 } ];
-        myRole = 'both';
-        curRoleMode = 'split';
+        if (soloBotChoice === 'kitchen'){
+          /* v9：1人＋BOT協力。自分はキッチン、ホールはBOT店員が回す */
+          curRoleMode = 'kitchen2'; S.roleMode = 'kitchen2';
+          S.players = [ { x:600, y:980, vx:0, vy:0, dir:1, hold:null, role:'kitchen', name:'キッチン', walk:0 } ];
+          myRole = 'kitchen';
+          S.bot = { x:1150, y:620, vx:0, vy:0, dir:-1, hold:null, role:'hall', name:'BOT店員', walk:0, kind:'hall', actCd:0 };
+        } else if (soloBotChoice === 'hall'){
+          /* v9：1人＋BOT協力。自分はホール、調理はBOTコックが回す */
+          curRoleMode = 'hall2'; S.roleMode = 'hall2';
+          S.players = [ { x:1250, y:980, vx:0, vy:0, dir:-1, hold:null, role:'hall', name:'ホール', walk:0 } ];
+          myRole = 'hall';
+          S.bot = { x:450, y:620, vx:0, vy:0, dir:1, hold:null, role:'kitchen', name:'BOTコック', walk:0, kind:'cook', actCd:0, jobs:[] };
+        } else {
+          S.players = [ { x:560, y:980, vx:0, vy:0, dir:1, hold:null, role:'both', name:'あなた', walk:0 } ];
+          myRole = 'both';
+          curRoleMode = 'split';
+        }
       } else if (roleModeChoice === 'kitchen2'){
         /* 2人ともキッチン。ホールはBOT店員が回す */
         curRoleMode = 'kitchen2'; S.roleMode = 'kitchen2';
         S.players[0].role = 'kitchen'; S.players[0].name = 'キッチン'; S.players[0].x = 600; S.players[0].y = 980;
-        S.players[1].role = 'kitchen'; S.players[1].name = 'キッチン'; S.players[1].x = 420; S.players[1].y = 860;
+        S.players[1].role = 'kitchen'; S.players[1].name = 'キッチン'; S.players[1].x = 600; S.players[1].y = 915;   /* v10：旧位置(420,860)は置き台の中だった */
         myRole = 'kitchen';
         S.bot = { x:1150, y:620, vx:0, vy:0, dir:-1, hold:null, role:'hall', name:'BOT店員', walk:0, kind:'hall', actCd:0 };
       } else if (roleModeChoice === 'hall2'){
@@ -1187,7 +1225,7 @@
       showScreen('gameScr');
       updateRoleHud();
       renderRecipePanel();
-      showToast('🔔 開店！（'+(curDifficulty==='hard'?'🔥ハード':'😊ノーマル')+'）お客さんが来るよ');
+      showToast('🔔 開店！（'+(curDifficulty==='hard'?'🔥ハード':'😊ノーマル')+'）'+(S.bot ? '🤖BOTが'+(S.bot.kind==='hall'?'ホール':'キッチン')+'を担当するよ！' : 'お客さんが来るよ'));
       if (mode === 'host') broadcastSnap(true);
     }
     function endGame(){
@@ -1213,7 +1251,9 @@
     }
     function updateRoleHud(){
       var label;
-      if (mode === 'solo') label = '👤 ひとり全役';
+      if (mode === 'solo' && curRoleMode === 'kitchen2') label = '🍳 キッチン担当＋🤖BOT店員';
+      else if (mode === 'solo' && curRoleMode === 'hall2') label = '🛎️ ホール担当＋🤖BOTコック';
+      else if (mode === 'solo') label = '👤 ひとり全役';
       else if (curRoleMode === 'kitchen2') label = '🍳 キッチン2人＋BOTホール';
       else if (curRoleMode === 'hall2') label = '🛎️ ホール2人＋BOTキッチン';
       else label = (myRole === 'kitchen' ? '🍳 キッチン担当' : '🛎️ ホール担当');
@@ -1281,10 +1321,41 @@
     function botStep(dt){
       var b = S.bot; if (!b) return;
       b.actCd = Math.max(0, (b.actCd || 0) - dt);
+      /* v10：見守りタイマー。「やるべき仕事があるのに状態が7秒間
+         まったく変わらない」場合は固まったとみなし、一度待機位置まで
+         下がって仕切り直す（移動で戻るのでテレポート感はない） */
+      var sig, pending;
+      if (b.kind === 'hall'){
+        sig = (b.hold ? b.hold.kind : '-') + '|' + S.ordersTaken + '|' + S.served + '|' +
+              S.slots.filter(Boolean).length + '|' +
+              S.customers.map(function(c){ return c.state; }).join(',');
+        pending = !!b.hold ||
+          S.customers.some(function(c){ return c.state === 'waiting-order' || c.state === 'waiting-payment'; }) ||
+          S.slots.some(function(sk){
+            var dk2 = dishOfItem(sk);
+            return dk2 && S.customers.some(function(c){ return c.state === 'ordered' && c.dish === dk2; });
+          });
+      } else {
+        sig = (b.hold ? b.hold.kind : '-') + '|' +
+              (b.jobs ? b.jobs.map(function(j){ return j.dish + Math.floor(j.t); }).join(',') : '') + '|' +
+              S.cookQueue.length + '|' + S.slots.filter(Boolean).length;
+        pending = !!b.hold || (b.jobs && b.jobs.length > 0) || S.cookQueue.length > 0;
+      }
+      if (b._watchSig !== sig){ b._watchSig = sig; b._watchT = 0; }
+      else if (pending){
+        b._watchT = (b._watchT || 0) + dt;
+        if (b._watchT > 7){ b._watchT = 0; b.recoverT = 1.2; }
+      }
+      if (b.recoverT > 0){
+        b.recoverT -= dt;
+        if (b.kind === 'hall') botMoveTo(b, 1010, 620, dt, 24);
+        else botMoveTo(b, 670, 300, dt, 24);
+        return;
+      }
       if (b.kind === 'hall') botHallStep(b, dt);
       else if (b.kind === 'cook') botCookStep(b, dt);
     }
-    function tableStand(t){ return { x:t.cx, y:t.cy + 80 }; }
+    function tableStand(t){ return { x:t.cx, y:t.cy + 74 }; }
     function botHallStep(b, dt){
       var target = { x:1010, y:620 };   /* 待機位置：カウンター前のホール中央 */
       var i, sl;
@@ -1312,7 +1383,9 @@
         else if (slotPick) target = { x:slotPick.x + 58, y:slotPick.y };
         else if (ord) target = tableStand(TABLES[ord.table]);
       }
-      if (botMoveTo(b, target.x, target.y, dt, 24) && b.actCd <= 0){
+      /* 到着判定は厳しめ（12px）に：テーブル／スロットのアクション
+         判定範囲に確実に入ってから操作する（届かず固まるのを防ぐ） */
+      if (botMoveTo(b, target.x, target.y, dt, 12) && b.actCd <= 0){
         var a = findAction(b);
         if (a){ a.run(); b.actCd = 0.35; }
       }
@@ -2181,6 +2254,7 @@
           connOpen = true;
           clog('ゲストが接続！');
           send({ t:'hello', v:VER, look:myLook });
+          send({ t:'modeInfo', roleMode:roleModeChoice });
           $('hostStatus').textContent = '接続OK！役割とモードを確認して開始しよう';
           $('hostDot').className = 'dot ok';
           $('startBtn').disabled = false;
@@ -2207,6 +2281,16 @@
         clog('相手のバージョン: '+d.v);
         if (d.v !== VER) clog('⚠ バージョン違い！両方とも最新を開き直してね');
         if (d.look) guestLook = saneLook(d.look, DEFAULT_LOOKS[1]);
+        send({ t:'modeInfo', roleMode:roleModeChoice });   /* v10：現在の役割モードをゲストに知らせる */
+      }
+      else if (d.t === 'modeReq'){
+        /* v10：ゲストからの役割モードリクエストをホストが適用する */
+        var rmReq = saneRoleMode(d.roleMode);
+        setRoleMode(rmReq, true);
+        send({ t:'modeInfo', roleMode:rmReq });
+        $('hostStatus').textContent = '相手のリクエストで役割モードを「' + MODE_NAMES[rmReq] + '」にしたよ。そのまま開始してOK！';
+        clog('ゲストのリクエストで役割モードを ' + rmReq + ' に設定');
+        showToast('🎭 役割モードは「' + MODE_NAMES[rmReq] + '」だよ');
       }
       else if (d.t === 'ack' && d.seq === startSeq){ startAcked = true; clog('開始ack受信 ✔'); }
       else if (d.t === 'ackEnd' && d.seq === endSeq){ endAcked = true; }
@@ -2261,6 +2345,13 @@
         clog('ホストのバージョン: '+d.v);
         if (d.v !== VER) clog('⚠ バージョン違い！両方とも最新を開き直してね');
       }
+      else if (d.t === 'modeInfo'){
+        /* v10：ホストの役割モード設定をゲスト側の表示にも反映する */
+        var rmInfo = saneRoleMode(d.roleMode);
+        setRoleMode(rmInfo, true);
+        $('guestStatus').textContent = '🎭 ホストの設定は「' + MODE_NAMES[rmInfo] + '」だよ（ゲーム開始時に反映されるよ）';
+        clog('ホストの役割モード: ' + rmInfo + (rmInfo === 'split' ? '' : '（BOTが付くモードだよ）'));
+      }
       else if (d.t === 'start'){
         send({ t:'ack', seq:d.seq });
         if (d.seq !== guestStartedSeq){
@@ -2276,7 +2367,7 @@
           showScreen('gameScr');
           updateRoleHud();
           renderRecipePanel();
-          showToast('🔔 開店！');
+          showToast('🔔 開店！' + (curRoleMode === 'kitchen2' ? '🍳キッチン2人（🤖BOT店員がホールを回すよ）' : curRoleMode === 'hall2' ? '🛎️ホール2人（🤖BOTコックが作るよ）' : ''));
           send({ t:'resendPlease' });
         }
       }
@@ -2344,16 +2435,47 @@
       kitchen2: '🍳 キッチン2人：2人ともキッチン担当！ホール（注文取り・提供・会計）はBOT店員が自動で回してくれるよ。',
       hall2:    '🛎️ ホール2人：2人ともホール担当！調理はBOTコックが注文票を見て作って、パス（カウンター）に置いてくれるよ。'
     };
-    function setRoleMode(m){
+    var MODE_NAMES = { split:'🤝 分担', kitchen2:'🍳 キッチン2人', hall2:'🛎️ ホール2人' };
+    function saneRoleMode(m){ return (m === 'kitchen2' || m === 'hall2' || m === 'split') ? m : 'split'; }
+    function setRoleMode(m, fromRemote){
       roleModeChoice = m;
       ['rmSplit','rmKitchen2','rmHall2'].forEach(function(id){ $(id).classList.remove('sel'); });
       $({ split:'rmSplit', kitchen2:'rmKitchen2', hall2:'rmHall2' }[m]).classList.add('sel');
       $('roleModeDesc').textContent = ROLE_MODE_DESC[m];
       $('roleBtns').style.opacity = (m === 'split') ? '1' : '.45';
+      /* v10：役割モードはホストの設定だけが有効。ゲストがタップしたら
+         「選べたつもり」で終わらせず、ホストへリクエストを送る。
+         ホストがタップしたらゲストへ現在の設定を知らせる */
+      if (!fromRemote){
+        if (mode === 'guest' && connOpen){
+          send({ t:'modeReq', roleMode:m });
+          $('guestStatus').textContent = '📨 ホストに「' + MODE_NAMES[m] + '」をリクエストしたよ';
+          clog('役割モードをホストにリクエスト: ' + m);
+        } else if (mode === 'host' && connOpen){
+          send({ t:'modeInfo', roleMode:m });
+          clog('役割モードをゲストに通知: ' + m);
+        }
+      }
     }
     $('rmSplit').addEventListener('click', function(){ setRoleMode('split'); });
     $('rmKitchen2').addEventListener('click', function(){ setRoleMode('kitchen2'); });
     $('rmHall2').addEventListener('click', function(){ setRoleMode('hall2'); });
+    /* 1人プレイのモード（ひとり全役／BOTと協力：キッチン担当／BOTと協力：ホール担当） */
+    var SOLO_MODE_INFO = {
+      none:    { desc:'👤 ひとり全役：1キャラでキッチンもホールも全部回す、てんてこまいモード。', btn:'▶ 1人でプレイ開始（ひとり全役）' },
+      kitchen: { desc:'🤖 BOTと協力（キッチン担当）：あなたは調理に集中！ホール（注文取り・提供・会計）はBOT店員が自動で回してくれるよ。', btn:'▶ BOTと協力で開始（キッチン担当）' },
+      hall:    { desc:'🤖 BOTと協力（ホール担当）：あなたは接客に集中！調理はBOTコックが注文票を見て作って、パス（カウンター）に置いてくれるよ。', btn:'▶ BOTと協力で開始（ホール担当）' }
+    };
+    function setSoloMode(m){
+      soloBotChoice = m;
+      ['soloNone','soloKitchen','soloHall'].forEach(function(id){ $(id).classList.remove('sel'); });
+      $({ none:'soloNone', kitchen:'soloKitchen', hall:'soloHall' }[m]).classList.add('sel');
+      $('soloModeDesc').textContent = SOLO_MODE_INFO[m].desc;
+      $('soloBtn').textContent = SOLO_MODE_INFO[m].btn;
+    }
+    $('soloNone').addEventListener('click', function(){ setSoloMode('none'); });
+    $('soloKitchen').addEventListener('click', function(){ setSoloMode('kitchen'); });
+    $('soloHall').addEventListener('click', function(){ setSoloMode('hall'); });
     $('diffNormal').addEventListener('click', function(){
       difficultyChoice = 'normal';
       $('diffNormal').classList.add('sel'); $('diffHard').classList.remove('sel');
