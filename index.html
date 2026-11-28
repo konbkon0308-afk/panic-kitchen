@@ -145,6 +145,16 @@
         overflow:hidden; text-overflow:ellipsis; z-index:9;
       }
       #toast.show{ opacity:.95; }
+      /* レシピボタン：常に画面右側の見える位置に固定（トグル式） */
+      #recipeFab{
+        position:absolute; right:10px; bottom:150px; z-index:11;
+        min-height:50px; padding:8px 18px; font-size:15px; font-weight:800;
+        background:var(--gold); color:var(--ink);
+        border:3px solid var(--ink); border-radius:999px;
+        box-shadow:0 4px 0 var(--ink);
+      }
+      #recipeFab:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+      #recipeFab.open{ background:var(--red); color:#fff; }
       /* レシピオーバーレイ */
       #recipeOverlay{
         position:absolute; inset:52px 10px 120px 10px; z-index:10; display:none;
@@ -253,7 +263,7 @@
 
     <!-- ===== メニュー ===== -->
     <section id="menuScr" class="screen on">
-      <div class="ver-banner">バージョン 7</div>
+      <div class="ver-banner">バージョン 8</div>
       <h1 class="title">PANIC<br />KITCHEN</h1>
       <p class="subtitle">パニックキッチン 〜 ファストフード編！注文とって、作って、運んで、会計！ 〜</p>
 
@@ -264,7 +274,9 @@
         </div>
         <p class="howto">
           お客さんの頭の上の注文（料理名つき）を見て、テーブルで<b>注文を取り</b>、注文票を<b>中央カウンター</b>に置くとキッチンに伝わるよ。<br />
-          ゲーム中のレシピは<b>📖レシピボタン</b>を押したときだけ出るよ（普段は隠れてる）。<b>注文ごとの手順チェックリスト</b>は注文がある時だけ画面の端に小さく出るから、迷ったら見てね。店は広いから、動くと画面がついてくるよ。<br />
+          ゲーム中のレシピは<b>📖レシピボタン</b>を押したときだけ出るよ（普段は隠れてる）。ボタンは<b>画面の右側にいつも固定</b>で出ていて、もう一度押すか✖で閉じられるよ。<b>注文ごとの手順チェックリスト</b>は注文がある時だけ画面の端に小さく出るから、迷ったら見てね。店は広いから、動くと画面がついてくるよ。<br />
+          設備は正面からだけじゃなく<b>横（左右）からでも操作できる</b>よ。隣に立てばOK！<br />
+          分担モードでも<b>カウンターを越えて相手の側に手伝いに行ける</b>よ。キッチン担当が注文を取りに行ったり、ホール担当が調理を手伝ったり自由自在（役割表示は「最初の担当」の目安だよ）。お互いワンオペ回避！<br />
           キッチンには<b>📦置き台（6マス）</b>があるよ。切った材料・焼けたパティ・完成した料理を置いておけて、あとで取れば<b>工程の続きから再開</b>できるよ。パス（受け渡し口）も6つに増えたよ。<br />
           焼きすぎ・揚げすぎは<b>焦げてゴミ箱行き</b>！料理を運んで、食べ終わったら<b>会計</b>。早いとチップ付き💰<br />
           <b>制限時間3分</b>で売上を競う協力ゲーム！
@@ -314,7 +326,7 @@
           <button id="rmHall2">🛎️ ホール2人</button>
         </div>
         <p class="howto" id="roleModeDesc" style="margin-top:2px">🤝 分担：1人がキッチン、もう1人がホール（従来モード）。下のボタンで自分の役割を選んでね。</p>
-        <p style="font-weight:800;margin:10px 0 2px">🤝 分担モードのときの自分の役割</p>
+        <p style="font-weight:800;margin:10px 0 2px">🤝 分担モードのときの「最初の担当」</p>
         <div class="role-btns" id="roleBtns">
           <button id="roleKitchen" class="sel">🍳 わたしはキッチン担当</button>
           <button id="roleHall">🛎️ わたしはホール担当</button>
@@ -333,7 +345,7 @@
         <p class="status"><span class="dot" id="guestDot"></span><span id="guestStatus">まだ入ってないよ</span></p>
         <div class="log" id="commLog">通信ログ：ここに接続の様子が出るよ</div>
       </div>
-      <p class="ver-mini">PANIC KITCHEN バージョン 7</p>
+      <p class="ver-mini">PANIC KITCHEN バージョン 8</p>
     </section>
 
     <!-- ===== ゲーム ===== -->
@@ -346,7 +358,6 @@
           <div class="hud-box small">🍽 <span id="hudServed">0</span></div>
           <div class="hud-box small" id="hudRole">🍳 キッチン</div>
           <div class="hud-box small" id="hudDiff">😊 ノーマル</div>
-          <button class="icon-btn" id="recipeBtn">📖 レシピ</button>
           <div class="spacer"></div>
           <div class="hud-box small"><span class="dot" id="netDot"></span><span id="netStat">ソロ</span></div>
           <button class="icon-btn" id="quitBtn">やめる</button>
@@ -361,6 +372,7 @@
           <div class="ro-head"><span>📖 レシピ</span><button class="icon-btn" id="recipeClose">✖ とじる</button></div>
           <div id="recipeOverlayList"></div>
         </div>
+        <button id="recipeFab" type="button">📖 レシピ</button>
         <div id="promptBar"><span class="key">SPACE</span><span id="promptTxt">お客さんを待とう…</span></div>
         <div id="touchUI">
           <div id="stickBase"><div id="stickKnob"></div></div>
@@ -393,8 +405,14 @@
     <script>
     'use strict';
     /* =========================================================
-       PANIC KITCHEN バージョン7
+       PANIC KITCHEN バージョン8
        上から見下ろす2D（Canvas）／広いマップ＋カメラスクロール
+       v8：📖レシピボタンを画面右側に常時固定しトグル開閉を確実に／
+       設備のインタラクト判定を「設備の矩形への距離」に変え、
+       正面だけでなく横（左右）からでも操作できるように／
+       分担モードでも役割による移動制限を撤廃し、カウンターを越えて
+       相手側の仕事（注文取り・調理・提供・会計）を手伝えるように
+       （役割は「最初の担当」の目安として表示だけ残す）
        v5：キッチン内装を現実のファストフード厨房に寄せた
        （白タイル床・ステンレス調理台・設備の描き分け・動線配置）
        v6：キッチンを大幅に拡張（設備の間隔と通路を拡大）＋
@@ -406,8 +424,8 @@
        レシピはボタンで開くオーバーレイ表示／アバター着せ替え対応
        ソロ＝ローカル完結 / オンライン＝ホスト権威型 PeerJS
        ========================================================= */
-    var VER = '7';
-    var PEER_PREFIX = 'pk-v7-';
+    var VER = '8';
+    var PEER_PREFIX = 'pk-v8-';
 
     /* ---------- 料理定義 ---------- */
     /* recipe: 組み立て台で合わせる材料（null=組み立て不要） */
@@ -749,10 +767,8 @@
     function clampPlayer(p){
       p.x = Math.max(22, Math.min(W-22, p.x));
       p.y = Math.max(24, Math.min(H-22, p.y));
-      if (mode !== 'solo'){
-        if (p.role === 'kitchen') p.x = Math.min(p.x, COUNTER.x - 22);
-        if (p.role === 'hall')    p.x = Math.max(p.x, COUNTER.x + COUNTER.w + 22);
-      }
+      /* v8：役割による左右の移動制限は撤廃。分担モードでも
+         カウンターを越えて相手側へ手伝いに行ける */
     }
     function collide(p){
       for (var i=0;i<SOLIDS.length;i++){
@@ -897,32 +913,38 @@
     function stationStatus(p){
       var found = '';
       function near(x, y, r){ return Math.hypot(p.x-x, p.y-y) <= r; }
+      /* v8：設備の矩形までの距離で判定（横からでもガイドが出る） */
+      function nearR(r, rr2){
+        var nx = Math.max(r.x, Math.min(p.x, r.x + r.w));
+        var ny = Math.max(r.y, Math.min(p.y, r.y + r.h));
+        return Math.hypot(p.x - nx, p.y - ny) <= rr2;
+      }
       S.boards.forEach(function(b, i){
         var bb = BOARDS[i];
-        if (b.item && !b.done && near(bb.x+bb.w/2, bb.y+bb.h/2, 78)) found = '🔪 切ってる最中…もうちょっと！';
-        else if (b.item && b.done && near(bb.x+bb.w/2, bb.y+bb.h/2, 78)) found = '✔ 切れた！まな板から取ろう';
+        if (b.item && !b.done && nearR(bb, 48)) found = '🔪 切ってる最中…もうちょっと！';
+        else if (b.item && b.done && nearR(bb, 48)) found = '✔ 切れた！まな板から取ろう';
       });
       S.grills.forEach(function(g, i){
         var gg = GRILLS[i];
         if (!g.item) return;
-        if (g.stage === 'cooking' && near(gg.x+gg.w/2, gg.y+gg.h/2, 78)) found = '🔥 焼いてる最中…';
-        else if (g.stage === 'cooked' && near(gg.x+gg.w/2, gg.y+gg.h/2, 78)) found = '✔ 焼けた！焦げる前に取ろう';
+        if (g.stage === 'cooking' && nearR(gg, 48)) found = '🔥 焼いてる最中…';
+        else if (g.stage === 'cooked' && nearR(gg, 48)) found = '✔ 焼けた！焦げる前に取ろう';
       });
       S.fryers.forEach(function(f, i){
         var ff = FRYERS[i];
         if (!f.item) return;
-        if (f.stage === 'cooking' && near(ff.x+ff.w/2, ff.y+ff.h/2, 78)) found = '🍳 揚げてる最中…';
-        else if (f.stage === 'cooked' && near(ff.x+ff.w/2, ff.y+ff.h/2, 78)) found = '✔ 揚がった！焦げる前に取ろう';
+        if (f.stage === 'cooking' && nearR(ff, 48)) found = '🍳 揚げてる最中…';
+        else if (f.stage === 'cooked' && nearR(ff, 48)) found = '✔ 揚がった！焦げる前に取ろう';
       });
-      if (S.drink.state === 'filling' && near(DRINKM.x+DRINKM.w/2, DRINKM.y+DRINKM.h/2, 80)) found = '🖲️ '+curFlavorName()+'を注いでる最中…';
-      if (S.drink.state === 'done' && near(DRINKM.x+DRINKM.w/2, DRINKM.y+DRINKM.h/2, 80)) found = '✔ '+ITEM_NAME[S.drink.dish]+'が注げた！取ろう';
-      if ((S.assembly.items.length || S.assembly.dish) && near(ASSEMBLY.x+ASSEMBLY.w/2, ASSEMBLY.y+ASSEMBLY.h/2, 88)){
+      if (S.drink.state === 'filling' && nearR(DRINKM, 50)) found = '🖲️ '+curFlavorName()+'を注いでる最中…';
+      if (S.drink.state === 'done' && nearR(DRINKM, 50)) found = '✔ '+ITEM_NAME[S.drink.dish]+'が注げた！取ろう';
+      if ((S.assembly.items.length || S.assembly.dish) && nearR(ASSEMBLY, 52)){
         if (S.assembly.dish) found = '✔ '+ITEM_NAME[S.assembly.dish]+'が完成してる！取ろう';
         else found = '組み立て台：'+S.assembly.items.map(function(k){ return ITEM_NAME[k]; }).join('＋')+' が乗ってるよ';
       }
       S.storage.forEach(function(cell, ci){
         var sc = STORAGE[ci];
-        if (cell && near(sc.x+sc.w/2, sc.y+sc.h/2, 86)) found = '📦 置き台に'+ITEM_NAME[cell.kind]+'が置いてある（取れば続きから再開できるよ）';
+        if (cell && nearR(sc, 50)) found = '📦 置き台に'+ITEM_NAME[cell.kind]+'が置いてある（取れば続きから再開できるよ）';
       });
       return found;
     }
@@ -931,12 +953,22 @@
     function findAction(p){
       var cands = [];
       function add(x, y, range, label, run){ cands.push({ d:Math.hypot(p.x-x, p.y-y), range:range, label:label, run:run }); }
+      /* v8：設備の矩形（最も近い点）までの距離で判定する。
+         中心距離だと横長の設備は横から届かなかったが、これで
+         正面・左右・どこから隣接しても操作できる */
+      function distToRect(r){
+        var nx = Math.max(r.x, Math.min(p.x, r.x + r.w));
+        var ny = Math.max(r.y, Math.min(p.y, r.y + r.h));
+        return Math.hypot(p.x - nx, p.y - ny);
+      }
+      function addR(r, range, label, run){ cands.push({ d:distToRect(r), range:range, label:label, run:run }); }
 
       /* テーブル */
       TABLES.forEach(function(t, ti){
         var c = t.customer; if (!c) return;
+        var tr = { x:t.cx - t.w/2, y:t.cy - t.h/2, w:t.w, h:t.h };
         if (c.state === 'waiting-order' && !p.hold){
-          add(t.cx, t.cy, 86, '📋 注文を取る（'+DISHES[c.dish].name+'）', function(){
+          addR(tr, 40, '📋 注文を取る（'+DISHES[c.dish].name+'）', function(){
             p.hold = { kind:'ticket', table:ti };
             c.state = 'ordered'; S.ordersTaken++;
             toast('📋 '+DISHES[c.dish].name+'の注文！カウンターへ伝えよう');
@@ -944,14 +976,14 @@
           });
         }
         if ((c.state === 'ordered') && dishOfItem(holdKind(p)) === c.dish){
-          add(t.cx, t.cy, 86, DISHES[c.dish].icon+' '+DISHES[c.dish].name+'を出す', function(){
+          addR(tr, 40, DISHES[c.dish].icon+' '+DISHES[c.dish].name+'を出す', function(){
             p.hold = null; c.state='eating'; c.eatT = 5;
             var oi = S.orders.indexOf(c.dish); if (oi>=0) S.orders.splice(oi,1);
             toast('🍽 提供！食べ終わるのを待とう'); beep(990,.07);
           });
         }
         if (c.state === 'waiting-payment' && !p.hold){
-          add(t.cx, t.cy, 86, '🧾 会計する', function(){
+          addR(tr, 40, '🧾 会計する', function(){
             var d = DISHES[c.dish];
             var ratio = c.pat / c.maxPat;
             var tip = ratio > .5 ? Math.round(d.price*.3) : (ratio > .25 ? Math.round(d.price*.15) : 0);
@@ -988,7 +1020,7 @@
       /* 材料箱 */
       BOXES.forEach(function(b){
         if (!p.hold){
-          add(b.x+b.w/2, b.y+b.h/2, 72, ITEM_ICON[b.item]+' '+ITEM_NAME[b.item]+'を取る', function(){
+          addR(b, 36, ITEM_ICON[b.item]+' '+ITEM_NAME[b.item]+'を取る', function(){
             p.hold = { kind:b.item }; beep(620,.05);
           });
         }
@@ -997,11 +1029,11 @@
       S.boards.forEach(function(bd, bi){
         var b = BOARDS[bi], cx = b.x+b.w/2, cy = b.y+b.h/2;
         if (!p.hold && bd.item && bd.done){
-          add(cx, cy, 72, ITEM_ICON[CUTTABLE[bd.item]||bd.item]+' 切れた'+ITEM_NAME[bd.item]+'を取る', function(){
+          addR(b, 36, ITEM_ICON[CUTTABLE[bd.item]||bd.item]+' 切れた'+ITEM_NAME[bd.item]+'を取る', function(){
             p.hold = { kind:CUTTABLE[bd.item] }; bd.item=null; bd.prog=0; bd.done=false; beep(700,.06);
           });
         } else if (p.hold && CUTTABLE[p.hold.kind] && !bd.item){
-          add(cx, cy, 72, '🔪 まな板に置く（切る）', function(){
+          addR(b, 36, '🔪 まな板に置く（切る）', function(){
             bd.item = p.hold.kind; bd.prog = 0; bd.done = false; p.hold = null; beep(500,.05);
           });
         }
@@ -1010,15 +1042,15 @@
       S.grills.forEach(function(sv, si2){
         var s = GRILLS[si2], cx = s.x+s.w/2, cy = s.y+s.h/2;
         if (!p.hold && sv.item && sv.stage === 'cooked'){
-          add(cx, cy, 72, '🍖 焼けたパティを取る', function(){
+          addR(s, 36, '🍖 焼けたパティを取る', function(){
             p.hold = { kind:GRILLABLE[sv.item] }; sv.item=null; sv.stage=null; sv.prog=0; beep(940,.08);
           });
         } else if (!p.hold && sv.item && sv.stage === 'burnt'){
-          add(cx, cy, 72, '⬛ 焦げたものを取る', function(){
+          addR(s, 36, '⬛ 焦げたものを取る', function(){
             p.hold = { kind:'burnt' }; sv.item=null; sv.stage=null; sv.prog=0; beep(300,.08);
           });
         } else if (p.hold && GRILLABLE[p.hold.kind] && !sv.item){
-          add(cx, cy, 72, '🔥 グリルに置く（焼く）', function(){
+          addR(s, 36, '🔥 グリルに置く（焼く）', function(){
             sv.item = p.hold.kind; sv.stage='cooking'; sv.prog=0; p.hold=null; beep(440,.05);
           });
         }
@@ -1027,15 +1059,15 @@
       S.fryers.forEach(function(sv, si2){
         var s = FRYERS[si2], cx = s.x+s.w/2, cy = s.y+s.h/2;
         if (!p.hold && sv.item && sv.stage === 'cooked'){
-          add(cx, cy, 72, ITEM_ICON[FRYABLE[sv.item]||sv.item]+' 揚がった！取る', function(){
+          addR(s, 36, ITEM_ICON[FRYABLE[sv.item]||sv.item]+' 揚がった！取る', function(){
             p.hold = { kind:FRYABLE[sv.item] }; sv.item=null; sv.stage=null; sv.prog=0; beep(940,.08);
           });
         } else if (!p.hold && sv.item && sv.stage === 'burnt'){
-          add(cx, cy, 72, '⬛ 焦げたものを取る', function(){
+          addR(s, 36, '⬛ 焦げたものを取る', function(){
             p.hold = { kind:'burnt' }; sv.item=null; sv.stage=null; sv.prog=0; beep(300,.08);
           });
         } else if (p.hold && FRYABLE[p.hold.kind] && !sv.item){
-          add(cx, cy, 72, '🍳 フライヤーに置く（揚げる）', function(){
+          addR(s, 36, '🍳 フライヤーに置く（揚げる）', function(){
             sv.item = p.hold.kind; sv.stage='cooking'; sv.prog=0; p.hold=null; beep(440,.05);
           });
         }
@@ -1044,15 +1076,15 @@
       (function(){
         var cx = DRINKM.x+DRINKM.w/2, cy = DRINKM.y+DRINKM.h/2;
         if (!p.hold && S.drink.state === 'done'){
-          add(cx, cy, 76, ITEM_ICON[S.drink.dish]+' '+ITEM_NAME[S.drink.dish]+'を取る', function(){
+          addR(DRINKM, 38, ITEM_ICON[S.drink.dish]+' '+ITEM_NAME[S.drink.dish]+'を取る', function(){
             p.hold = { kind:S.drink.dish }; S.drink.state=null; S.drink.dish=null; S.drink.prog=0; beep(940,.08);
           });
         } else if (p.hold && p.hold.kind === 'cup' && !S.drink.state){
-          add(cx, cy, 76, '🖲️ '+curFlavorName()+'を注ぐ', function(){
+          addR(DRINKM, 38, '🖲️ '+curFlavorName()+'を注ぐ', function(){
             S.drink.state='filling'; S.drink.prog=0; p.hold=null; beep(520,.06);
           });
         } else if (!p.hold && !S.drink.state && S.difficulty === 'hard'){
-          add(cx, cy, 76, '🔄 味を変える（今は'+curFlavorName()+'）', function(){
+          addR(DRINKM, 38, '🔄 味を変える（今は'+curFlavorName()+'）', function(){
             S.drink.flavorIdx = (S.drink.flavorIdx + 1) % FLAVORS.length;
             toast('🖲️ ドリンクの味は「'+curFlavorName()+'」になった');
             beep(660,.06);
@@ -1064,22 +1096,22 @@
         var cx = ASSEMBLY.x+ASSEMBLY.w/2, cy = ASSEMBLY.y+ASSEMBLY.h/2;
         var asm = S.assembly;
         if (!p.hold && asm.dish){
-          add(cx, cy, 84, ITEM_ICON[asm.dish]+' '+ITEM_NAME[asm.dish]+'を取る', function(){
+          addR(ASSEMBLY, 40, ITEM_ICON[asm.dish]+' '+ITEM_NAME[asm.dish]+'を取る', function(){
             p.hold = { kind:asm.dish }; asm.dish = null; beep(900,.07);
           });
         } else if (p.hold && !asm.dish && assemblyCanAdd(p.hold.kind)){
-          add(cx, cy, 84, '🍽️ 組み立て台に'+ITEM_NAME[p.hold.kind]+'を置く', function(){
+          addR(ASSEMBLY, 40, '🍽️ 組み立て台に'+ITEM_NAME[p.hold.kind]+'を置く', function(){
             asm.items.push(p.hold.kind); p.hold = null; beep(700,.06);
           });
         } else if (!p.hold && !asm.dish && asm.items.length){
           var mk = assemblyMatch(asm.items);
           if (mk){
-            add(cx, cy, 84, '🍽️ 組み立てる → '+DISHES[mk].name, function(){
+            addR(ASSEMBLY, 40, '🍽️ 組み立てる → '+DISHES[mk].name, function(){
               asm.dish = 'dish_' + mk; asm.items = [];
               toast(DISHES[mk].icon+' '+DISHES[mk].name+'完成！カウンターへ'); beep(1180,.1);
             });
           } else {
-            add(cx, cy, 84, ITEM_ICON[asm.items[asm.items.length-1]]+' '+ITEM_NAME[asm.items[asm.items.length-1]]+'を取り戻す', function(){
+            addR(ASSEMBLY, 40, ITEM_ICON[asm.items[asm.items.length-1]]+' '+ITEM_NAME[asm.items[asm.items.length-1]]+'を取り戻す', function(){
               p.hold = { kind:asm.items.pop() }; beep(600,.05);
             });
           }
@@ -1089,12 +1121,12 @@
       S.storage.forEach(function(cell, ci){
         var sc = STORAGE[ci], cx = sc.x+sc.w/2, cy = sc.y+sc.h/2;
         if (p.hold && !cell){
-          add(cx, cy, 78, '📦 置き台に'+ITEM_NAME[p.hold.kind]+'を置く', function(){
+          addR(sc, 38, '📦 置き台に'+ITEM_NAME[p.hold.kind]+'を置く', function(){
             S.storage[ci] = { kind:p.hold.kind, table:(p.hold.table !== undefined ? p.hold.table : null) };
             p.hold = null; beep(660,.06);
           });
         } else if (!p.hold && cell){
-          add(cx, cy, 78, ITEM_ICON[cell.kind]+' 置き台の'+ITEM_NAME[cell.kind]+'を取る', function(){
+          addR(sc, 38, ITEM_ICON[cell.kind]+' 置き台の'+ITEM_NAME[cell.kind]+'を取る', function(){
             p.hold = { kind:cell.kind };
             if (cell.table !== null && cell.table !== undefined) p.hold.table = cell.table;
             S.storage[ci] = null; beep(700,.06);
@@ -1103,7 +1135,7 @@
       });
       /* ゴミ箱 */
       if (p.hold){
-        add(TRASH.x+TRASH.w/2, TRASH.y+TRASH.h/2, 72, '🗑 '+ITEM_NAME[p.hold.kind]+'を捨てる', function(){
+        addR(TRASH, 36, '🗑 '+ITEM_NAME[p.hold.kind]+'を捨てる', function(){
           p.hold = null; toast('🗑 捨てた'); beep(240,.07);
         });
       }
@@ -1987,7 +2019,7 @@
         txtEl.textContent = label;
         actBtn.innerHTML = esc(label.replace(/^[^\s]+\s/, '')) + '<small>ACTION</small>';
       } else {
-        txtEl.textContent = 'お客さんの注文を見て動こう！レシピは上の📖ボタンで確認';
+        txtEl.textContent = 'お客さんの注文を見て動こう！レシピは右側の📖ボタンで確認';
         actBtn.innerHTML = 'アクション<small>ACTION</small>';
       }
     }
@@ -2308,7 +2340,7 @@
     });
     /* 役割モード（分担／キッチン2人／ホール2人） */
     var ROLE_MODE_DESC = {
-      split:    '🤝 分担：1人がキッチン、もう1人がホール（従来モード）。下のボタンで自分の役割を選んでね。',
+      split:    '🤝 分担：1人がキッチン、もう1人がホール。下のボタンで「最初の担当」を選んでね。ゲーム中はカウンターを越えて相手側の仕事を手伝いに行けるよ！',
       kitchen2: '🍳 キッチン2人：2人ともキッチン担当！ホール（注文取り・提供・会計）はBOT店員が自動で回してくれるよ。',
       hall2:    '🛎️ ホール2人：2人ともホール担当！調理はBOTコックが注文票を見て作って、パス（カウンター）に置いてくれるよ。'
     };
@@ -2353,9 +2385,19 @@
         b.addEventListener('click', function(){ myLook.acc = b.getAttribute('data-acc'); renderLookPicker(); beep(700,.05); });
       });
     }
-    /* レシピオーバーレイの開閉 */
-    $('recipeBtn').addEventListener('click', function(){ $('recipeOverlay').classList.toggle('on'); });
-    $('recipeClose').addEventListener('click', function(){ $('recipeOverlay').classList.remove('on'); });
+    /* レシピオーバーレイの開閉（v8：画面右側に常時固定のボタンでトグル。
+       もう一度押す／✖ボタンで閉じる。開いている間もボタンは最前面に残る） */
+    function setRecipeOpen(open){
+      $('recipeOverlay').classList.toggle('on', open);
+      var fab = $('recipeFab');
+      fab.classList.toggle('open', open);
+      fab.textContent = open ? '✖ とじる' : '📖 レシピ';
+    }
+    $('recipeFab').addEventListener('click', function(){
+      setRecipeOpen(!$('recipeOverlay').classList.contains('on'));
+      beep(700,.05);
+    });
+    $('recipeClose').addEventListener('click', function(){ setRecipeOpen(false); });
     /* 注文ドックの折りたたみ */
     $('orderHideBtn').addEventListener('click', function(){ orderDockOpen = false; orderPanelCache = '__x__'; });
     $('orderShowBtn').addEventListener('click', function(){ orderDockOpen = true; orderPanelCache = '__x__'; });
