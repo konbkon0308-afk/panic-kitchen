@@ -253,7 +253,7 @@
 
     <!-- ===== メニュー ===== -->
     <section id="menuScr" class="screen on">
-      <div class="ver-banner">バージョン 5</div>
+      <div class="ver-banner">バージョン 6</div>
       <h1 class="title">PANIC<br />KITCHEN</h1>
       <p class="subtitle">パニックキッチン 〜 ファストフード編！注文とって、作って、運んで、会計！ 〜</p>
 
@@ -265,6 +265,7 @@
         <p class="howto">
           お客さんの頭の上の注文（料理名つき）を見て、テーブルで<b>注文を取り</b>、注文票を<b>中央カウンター</b>に置くとキッチンに伝わるよ。<br />
           ゲーム中のレシピは<b>📖レシピボタン</b>を押したときだけ出るよ（普段は隠れてる）。<b>注文ごとの手順チェックリスト</b>は注文がある時だけ画面の端に小さく出るから、迷ったら見てね。店は広いから、動くと画面がついてくるよ。<br />
+          キッチンには<b>📦置き台（6マス）</b>があるよ。切った材料・焼けたパティ・完成した料理を置いておけて、あとで取れば<b>工程の続きから再開</b>できるよ。パス（受け渡し口）も6つに増えたよ。<br />
           焼きすぎ・揚げすぎは<b>焦げてゴミ箱行き</b>！料理を運んで、食べ終わったら<b>会計</b>。早いとチップ付き💰<br />
           <b>制限時間3分</b>で売上を競う協力ゲーム！
         </p>
@@ -324,7 +325,7 @@
         <p class="status"><span class="dot" id="guestDot"></span><span id="guestStatus">まだ入ってないよ</span></p>
         <div class="log" id="commLog">通信ログ：ここに接続の様子が出るよ</div>
       </div>
-      <p class="ver-mini">PANIC KITCHEN バージョン 5</p>
+      <p class="ver-mini">PANIC KITCHEN バージョン 6</p>
     </section>
 
     <!-- ===== ゲーム ===== -->
@@ -384,15 +385,18 @@
     <script>
     'use strict';
     /* =========================================================
-       PANIC KITCHEN バージョン5
+       PANIC KITCHEN バージョン6
        上から見下ろす2D（Canvas）／広いマップ＋カメラスクロール
        v5：キッチン内装を現実のファストフード厨房に寄せた
        （白タイル床・ステンレス調理台・設備の描き分け・動線配置）
+       v6：キッチンを大幅に拡張（設備の間隔と通路を拡大）＋
+       物置きカウンター6マス追加（置いた品は途中状態のまま保持され、
+       後で取って工程の続きから再開できる）＋パス（受け渡し口）を6マスに拡張
        レシピはボタンで開くオーバーレイ表示／アバター着せ替え対応
        ソロ＝ローカル完結 / オンライン＝ホスト権威型 PeerJS
        ========================================================= */
-    var VER = '5';
-    var PEER_PREFIX = 'pk-v5-';
+    var VER = '6';
+    var PEER_PREFIX = 'pk-v6-';
 
     /* ---------- 料理定義 ---------- */
     /* recipe: 組み立て台で合わせる材料（null=組み立て不要） */
@@ -475,7 +479,7 @@
     var GRILLABLE = { meat:'patty' };
     var FRYABLE = { chicken_cut:'nugget_fried', potato_cut:'fries_fried' };
     var GAME_TIME = 180;
-    var W = 1440, H = 960;
+    var W = 1728, H = 1152;
 
     /* 持ったときの「次に何をするか」ガイド */
     function nextStepHint(kind){
@@ -501,28 +505,35 @@
 
     /* 店のレイアウト（2D論理座標・広いマップ：左キッチン／中央カウンター／右ホール） */
     /* 厨房の動線：材料ストック（左壁）→ まな板（下ごしらえ）→ グリル／フライヤー（加熱）→ 組み立て台 → パス（カウンター） */
+    /* v6：キッチンを大幅に拡張。設備の間隔と通路を広げ、詰まらない広さに */
     var BOXES = [
-      { id:'box_bun',     x:24, y:104, w:92, h:80, item:'bun',       label:'パン',   col:'#e8b34b' },
-      { id:'box_meat',    x:24, y:206, w:92, h:80, item:'meat',      label:'肉',     col:'#c96f4a' },
-      { id:'box_chicken', x:24, y:308, w:92, h:80, item:'chicken',   label:'鶏肉',   col:'#e8a2b4' },
-      { id:'box_potato',  x:24, y:410, w:92, h:80, item:'potato',    label:'じゃが', col:'#d9a441' },
-      { id:'box_cup',     x:24, y:512, w:92, h:80, item:'cup',       label:'カップ', col:'#7fb6d9' },
-      { id:'box_sauce',   x:24, y:614, w:92, h:80, item:'dish_sauce',label:'ソース', col:'#a9713f' }
+      { id:'box_bun',     x:28, y:110, w:100, h:90, item:'bun',       label:'パン',   col:'#e8b34b' },
+      { id:'box_meat',    x:28, y:230, w:100, h:90, item:'meat',      label:'肉',     col:'#c96f4a' },
+      { id:'box_chicken', x:28, y:350, w:100, h:90, item:'chicken',   label:'鶏肉',   col:'#e8a2b4' },
+      { id:'box_potato',  x:28, y:470, w:100, h:90, item:'potato',    label:'じゃが', col:'#d9a441' },
+      { id:'box_cup',     x:28, y:590, w:100, h:90, item:'cup',       label:'カップ', col:'#7fb6d9' },
+      { id:'box_sauce',   x:28, y:710, w:100, h:90, item:'dish_sauce',label:'ソース', col:'#a9713f' }
     ];
-    var BOARDS = [ {x:148,y:104,w:110,h:84}, {x:148,y:206,w:110,h:84} ];
-    var GRILLS = [ {x:290,y:104,w:120,h:84}, {x:290,y:206,w:120,h:84} ];
-    var FRYERS = [ {x:148,y:330,w:120,h:84}, {x:290,y:330,w:120,h:84} ];
-    var DRINKM = { x:442, y:330, w:150, h:84 };
-    var ASSEMBLY = { x:442, y:104, w:156, h:96 };
-    var TRASH = { x:148, y:452, w:110, h:80 };
-    var COUNTER = { x:648, y:80, w:64, h:760 };
-    var SLOTS = [0,1,2,3].map(function(i){ return { x:680, y:210 + i*170 }; });
+    var BOARDS = [ {x:180,y:110,w:130,h:100}, {x:180,y:255,w:130,h:100} ];
+    var GRILLS = [ {x:365,y:110,w:150,h:100}, {x:365,y:255,w:150,h:100} ];
+    var FRYERS = [ {x:180,y:430,w:130,h:100}, {x:365,y:430,w:150,h:100} ];
+    var DRINKM = { x:570, y:430, w:180, h:100 };
+    var ASSEMBLY = { x:570, y:110, w:200, h:115 };
+    var TRASH = { x:180, y:590, w:130, h:95 };
+    /* 物置きカウンター（置き台）：材料・調理途中の品・完成品を置いておける */
+    var STORAGE = [
+      {x:180,y:770,w:130,h:100}, {x:330,y:770,w:130,h:100},
+      {x:480,y:770,w:130,h:100}, {x:630,y:770,w:130,h:100},
+      {x:180,y:960,w:130,h:100}, {x:330,y:960,w:130,h:100}
+    ];
+    var COUNTER = { x:820, y:70, w:64, h:1010 };
+    var SLOTS = [0,1,2,3,4,5].map(function(i){ return { x:852, y:175 + i*155 }; });
     var TABLES = [
-      { cx:920, cy:230 }, { cx:1220, cy:230 },
-      { cx:920, cy:580 }, { cx:1220, cy:580 }
+      { cx:1080, cy:280 }, { cx:1420, cy:280 },
+      { cx:1080, cy:680 }, { cx:1420, cy:680 }
     ].map(function(t){ return { cx:t.cx, cy:t.cy, w:150, h:100, customer:null }; });
-    var REGISTER = { x:1270, y:30, w:120, h:62 };
-    var DOOR = { x:1350, y:920 };
+    var REGISTER = { x:1540, y:30, w:130, h:66 };
+    var DOOR = { x:1600, y:1108 };
 
     var SOLIDS = [];
     BOXES.forEach(function(b){ SOLIDS.push(b); });
@@ -530,6 +541,7 @@
     GRILLS.forEach(function(b){ SOLIDS.push(b); });
     FRYERS.forEach(function(b){ SOLIDS.push(b); });
     SOLIDS.push(DRINKM); SOLIDS.push(ASSEMBLY); SOLIDS.push(TRASH); SOLIDS.push(COUNTER); SOLIDS.push(REGISTER);
+    STORAGE.forEach(function(s){ SOLIDS.push(s); });
     TABLES.forEach(function(t){ SOLIDS.push({ x:t.cx-t.w/2, y:t.cy-t.h/2, w:t.w, h:t.h }); });
 
     /* ---------- 状態 ---------- */
@@ -578,12 +590,13 @@
         phase:'playing', timeLeft:GAME_TIME, elapsed:0, difficulty:diff,
         sales:0, tips:0, served:0, angry:0, ordersTaken:0,
         players:[
-          { x:470, y:740, vx:0, vy:0, dir:1, hold:null, role:'kitchen', name:'キッチン', walk:0 },
-          { x:1020, y:740, vx:0, vy:0, dir:-1, hold:null, role:'hall', name:'ホール', walk:0 }
+          { x:600, y:980, vx:0, vy:0, dir:1, hold:null, role:'kitchen', name:'キッチン', walk:0 },
+          { x:1250, y:980, vx:0, vy:0, dir:-1, hold:null, role:'hall', name:'ホール', walk:0 }
         ],
         customers:[], nextCustId:1, spawnT:1.2,
         orders:[],
-        slots:[null,null,null,null],
+        slots:[null,null,null,null,null,null],
+        storage:[null,null,null,null,null,null],
         boards: BOARDS.map(function(){ return { item:null, prog:0, done:false }; }),
         grills: GRILLS.map(function(){ return { item:null, prog:0, stage:null, burnT:0 }; }),
         fryers: FRYERS.map(function(){ return { item:null, prog:0, stage:null, burnT:0 }; }),
@@ -611,6 +624,7 @@
       var n = 0;
       S.players.forEach(function(p){ if (p.hold && p.hold.kind === kind) n++; });
       S.slots.forEach(function(s){ if (s === kind) n++; });
+      S.storage.forEach(function(s){ if (s && s.kind === kind) n++; });
       S.assembly.items.forEach(function(s){ if (s === kind) n++; });
       if (S.assembly.dish === kind) n++;
       S.boards.forEach(function(b){
@@ -652,6 +666,7 @@
         orders:S.orders.slice(),
         ordersDetail:ordersDetail(),
         slots:S.slots.slice(),
+        storage:S.storage.map(function(s){ return s ? s.kind : null; }),
         boards:S.boards.map(function(b){ return { item:b.item, prog:+b.prog.toFixed(2), done:b.done }; }),
         grills:S.grills.map(function(s){ return { item:s.item, prog:+s.prog.toFixed(2), stage:s.stage, burnT:+s.burnT.toFixed(1) }; }),
         fryers:S.fryers.map(function(s){ return { item:s.item, prog:+s.prog.toFixed(2), stage:s.stage, burnT:+s.burnT.toFixed(1) }; }),
@@ -889,6 +904,10 @@
         if (S.assembly.dish) found = '✔ '+ITEM_NAME[S.assembly.dish]+'が完成してる！取ろう';
         else found = '組み立て台：'+S.assembly.items.map(function(k){ return ITEM_NAME[k]; }).join('＋')+' が乗ってるよ';
       }
+      S.storage.forEach(function(cell, ci){
+        var sc = STORAGE[ci];
+        if (cell && near(sc.x+sc.w/2, sc.y+sc.h/2, 86)) found = '📦 置き台に'+ITEM_NAME[cell.kind]+'が置いてある（取れば続きから再開できるよ）';
+      });
       return found;
     }
 
@@ -1050,6 +1069,22 @@
           }
         }
       })();
+      /* 物置きカウンター（置き台）：状態を保持したまま置ける／後で取って続きから再開 */
+      S.storage.forEach(function(cell, ci){
+        var sc = STORAGE[ci], cx = sc.x+sc.w/2, cy = sc.y+sc.h/2;
+        if (p.hold && !cell){
+          add(cx, cy, 78, '📦 置き台に'+ITEM_NAME[p.hold.kind]+'を置く', function(){
+            S.storage[ci] = { kind:p.hold.kind, table:(p.hold.table !== undefined ? p.hold.table : null) };
+            p.hold = null; beep(660,.06);
+          });
+        } else if (!p.hold && cell){
+          add(cx, cy, 78, ITEM_ICON[cell.kind]+' 置き台の'+ITEM_NAME[cell.kind]+'を取る', function(){
+            p.hold = { kind:cell.kind };
+            if (cell.table !== null && cell.table !== undefined) p.hold.table = cell.table;
+            S.storage[ci] = null; beep(700,.06);
+          });
+        }
+      });
       /* ゴミ箱 */
       if (p.hold){
         add(TRASH.x+TRASH.w/2, TRASH.y+TRASH.h/2, 72, '🗑 '+ITEM_NAME[p.hold.kind]+'を捨てる', function(){
@@ -1070,15 +1105,15 @@
       curDifficulty = (mode === 'guest') ? curDifficulty : difficultyChoice;
       S = newState(curDifficulty);
       if (mode === 'solo'){
-        S.players = [ { x:720, y:820, vx:0, vy:0, dir:1, hold:null, role:'both', name:'あなた', walk:0 } ];
+        S.players = [ { x:560, y:980, vx:0, vy:0, dir:1, hold:null, role:'both', name:'あなた', walk:0 } ];
         myRole = 'both';
       } else {
         S.players[0].role = hostRoleChoice;
         S.players[0].name = hostRoleChoice === 'kitchen' ? 'キッチン' : 'ホール';
         S.players[1].role = hostRoleChoice === 'kitchen' ? 'hall' : 'kitchen';
         S.players[1].name = S.players[1].role === 'kitchen' ? 'キッチン' : 'ホール';
-        S.players[0].x = S.players[0].role === 'kitchen' ? 470 : 1020;
-        S.players[1].x = S.players[1].role === 'kitchen' ? 470 : 1020;
+        S.players[0].x = S.players[0].role === 'kitchen' ? 600 : 1250;
+        S.players[1].x = S.players[1].role === 'kitchen' ? 600 : 1250;
         myRole = hostRoleChoice;
       }
       camInit = false;
@@ -1488,6 +1523,25 @@
       ctx.fillText('🗑️', rect.x + rect.w/2, rect.y + (rect.h - 26)/2 + 16);
       labelPlate(rect, 'ゴミ箱');
     }
+    /* 物置きカウンター：置いた物がアイコン＋名前で見える木の置き台 */
+    function drawStorageSt(rect, kind){
+      ctx.fillStyle = 'rgba(51,36,26,.25)';
+      rr(rect.x+4, rect.y+6, rect.w, rect.h, 8); ctx.fill();
+      ctx.fillStyle = '#b57e4e'; rr(rect.x, rect.y, rect.w, rect.h, 8); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#33241a'; ctx.stroke();
+      ctx.fillStyle = '#c98f57'; rr(rect.x+8, rect.y+12, rect.w-16, rect.h-40, 6); ctx.fill();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (kind){
+        ctx.font = '30px serif';
+        ctx.fillText(ITEM_ICON[kind] || '❓', rect.x + rect.w/2, rect.y + (rect.h - 28)/2 + 12);
+        ctx.fillStyle = '#33241a'; ctx.font = '800 10.5px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillText(ITEM_NAME[kind] || '', rect.x + rect.w/2, rect.y + rect.h - 9);
+      } else {
+        ctx.fillStyle = 'rgba(51,36,26,.5)'; ctx.font = '800 12px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillText('おける', rect.x + rect.w/2, rect.y + (rect.h - 28)/2 + 12);
+      }
+      labelPlate(rect, '置き台');
+    }
     function drawBubble2D(c){
       var d = DISHES[c.dish]; if (!d) return;
       if (c.state === 'entering' || c.state === 'leaving') return;
@@ -1566,7 +1620,7 @@
           });
           d[key].length = v[key].length;
         });
-        ['slots','orders','ordersDetail','boards','grills','fryers','drink','assembly','labels','difficulty','looks'].forEach(function(key){ d[key] = v[key]; });
+        ['slots','storage','orders','ordersDetail','boards','grills','fryers','drink','assembly','labels','difficulty','looks'].forEach(function(key){ d[key] = v[key]; });
         d.sales = v.sales; d.timeLeft = v.timeLeft; d.served = v.served;
         v = d;
       }
@@ -1611,9 +1665,9 @@
       ctx.fillStyle = '#c9d1d8';
       ctx.fillRect(0, 20, COUNTER.x, 3); ctx.fillRect(20, 0, 3, H); ctx.fillRect(0, H - 25, COUNTER.x, 3);
       /* 厨房の床の排水口 */
-      ctx.fillStyle = '#aeb6bd'; ctx.beginPath(); ctx.arc(560, 880, 15, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#aeb6bd'; ctx.beginPath(); ctx.arc(90, 1060, 15, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = '#7e8891'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(549, 880); ctx.lineTo(571, 880); ctx.moveTo(560, 869); ctx.lineTo(560, 891); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(79, 1060); ctx.lineTo(101, 1060); ctx.moveTo(90, 1049); ctx.lineTo(90, 1071); ctx.stroke();
       /* ホール床 */
       ctx.fillStyle = '#f0d9a8'; ctx.fillRect(COUNTER.x + COUNTER.w, 0, W - COUNTER.x - COUNTER.w, H);
       ctx.fillStyle = '#d9c9a8'; ctx.fillRect(COUNTER.x, 0, COUNTER.w, H);
@@ -1621,8 +1675,8 @@
       for (var gx = COUNTER.x + COUNTER.w; gx <= W; gx += 60){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
       for (var gy = 0; gy <= H; gy += 60){ ctx.beginPath(); ctx.moveTo(COUNTER.x + COUNTER.w, gy); ctx.lineTo(W, gy); ctx.stroke(); }
       /* ホールの絨毯 */
-      ctx.fillStyle = '#d9574a'; rr(790, 130, 560, 640, 18); ctx.fill();
-      ctx.fillStyle = '#e0685c'; rr(806, 146, 528, 608, 14); ctx.fill();
+      ctx.fillStyle = '#d9574a'; rr(960, 170, 660, 780, 18); ctx.fill();
+      ctx.fillStyle = '#e0685c'; rr(976, 186, 628, 748, 14); ctx.fill();
       /* 外壁 */
       ctx.lineWidth = 10; ctx.strokeStyle = '#8a5a3b'; ctx.strokeRect(5, 5, W-10, H-10);
       /* 入口 */
@@ -1653,6 +1707,7 @@
       drawDrinkSt(DRINKM, v);
       drawAssemblySt(ASSEMBLY, v);
       drawTrashSt(TRASH);
+      STORAGE.forEach(function(sc, i){ drawStorageSt(sc, v.storage ? v.storage[i] : null); });
       /* カウンター */
       ctx.fillStyle = 'rgba(51,36,26,.25)';
       rr(COUNTER.x + 4, COUNTER.y + 6, COUNTER.w, COUNTER.h, 10); ctx.fill();
